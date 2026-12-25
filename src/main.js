@@ -42,6 +42,7 @@
   light.intensity = 0.9;
 
   const ground = BABYLON.MeshBuilder.CreateGround("world-ground", { width: 170, height: 170 }, scene);
+  ground.isVisible = false;
   const grass = new BABYLON.StandardMaterial("grass", scene);
   grass.diffuseColor = new BABYLON.Color3(0.28, 0.52, 0.25);
   ground.material = grass;
