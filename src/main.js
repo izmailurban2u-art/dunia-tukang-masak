@@ -29,13 +29,13 @@
   scene.clearColor = new BABYLON.Color4(0.55, 0.76, 0.91, 1);
 
   const camera = new BABYLON.ArcRotateCamera(
-    "camera", -Math.PI / 2, 1.18, 32,
+    "camera", -Math.PI / 4, 1.02, 42,
     new BABYLON.Vector3(0, 1, 0), scene
   );
-  camera.lowerRadiusLimit = 32;
-  camera.upperRadiusLimit = 32;
-  camera.lowerBetaLimit = 1.18;
-  camera.upperBetaLimit = 1.18;
+  camera.lowerRadiusLimit = 42;
+  camera.upperRadiusLimit = 42;
+  camera.lowerBetaLimit = 1.02;
+  camera.upperBetaLimit = 1.02;
   camera.inputs.clear();
 
   const light = new BABYLON.HemisphericLight("sun", new BABYLON.Vector3(0, 1, 0), scene);
@@ -102,10 +102,12 @@
   head.material = headMat;
 
   const buildingColliders = [];
-  function makeBuilding(name, x, z, color, label, width = 4, height = 3, depth = 4) {
+  const buildingActions = [];
+  function makeBuilding(name, x, z, color, label, width = 4, height = 3, depth = 4, actionType = "public") {
     const building = BABYLON.MeshBuilder.CreateBox(name, { width, height, depth }, scene);
     building.position.set(x, height / 2, z);
     buildingColliders.push({ x, z, halfWidth: width / 2 + 0.55, halfDepth: depth / 2 + 0.55 });
+    buildingActions.push({ name: label, x, z, radius: Math.max(width, depth) / 2 + 2.8, type: actionType });
     const material = new BABYLON.StandardMaterial(name + "Mat", scene);
     material.diffuseColor = color;
     building.material = material;
@@ -138,11 +140,66 @@
 
   // Setiap kawasan diberi mercu tanda dan warna suasana tersendiri.
   makeBuilding("market-hall", 58, -7, new BABYLON.Color3(0.25, 0.42, 0.72), "PASAR", 8, 4, 6);
-  makeBuilding("market-stall", 65, 8, new BABYLON.Color3(0.72, 0.42, 0.18), "GERAI", 5, 3, 5);
+  makeBuilding("market-stall", 65, 8, new BABYLON.Color3(0.72, 0.42, 0.18), "GERAI", 5, 3, 5, "food");
+  // Food bazaar: deretan gerai kecil tepi jalan.
+  const bazaarStalls = [
+    { x: 51, z: 13, label: "BURGER" },
+    { x: 58, z: 13, label: "SATAY" },
+    { x: 65, z: 13, label: "NASI LEMAK" },
+    { x: 72, z: 13, label: "MINUMAN" }
+  ];
+  bazaarStalls.forEach((stall, i) => {
+    makeBuilding("bazaar-stall-" + i, stall.x, stall.z,
+      [new BABYLON.Color3(0.65,0.22,0.16), new BABYLON.Color3(0.72,0.48,0.16),
+       new BABYLON.Color3(0.30,0.48,0.28), new BABYLON.Color3(0.22,0.40,0.62)][i],
+      stall.label, 4.2, 2.7, 3.6, "food");
+  });
   makeBuilding("village-house", -5, -58, new BABYLON.Color3(0.62, 0.42, 0.22), "RUMAH", 5, 3, 5);
   makeBuilding("village-house-2", 8, -65, new BABYLON.Color3(0.58, 0.36, 0.20), "KAMPUNG", 5, 3, 5);
   makeBuilding("farm-shed", 5, 58, new BABYLON.Color3(0.42, 0.55, 0.24), "LADANG", 7, 3, 6);
   makeBuilding("port-store", -58, 5, new BABYLON.Color3(0.25, 0.48, 0.58), "GUDANG", 7, 4, 6);
+  // NPC asas untuk dicapai melalui sistem interaksi umum.
+  const npcs = [];
+  function makeNpc(name, x, z, color) {
+    const body = BABYLON.MeshBuilder.CreateCapsule(name, { height: 1.65, radius: 0.34 }, scene);
+    body.position.set(x, 0.83, z);
+    const mat = new BABYLON.StandardMaterial(name + "-mat", scene);
+    mat.diffuseColor = color;
+    body.material = mat;
+    npcs.push({ name, x, z, mesh: body });
+  }
+  makeNpc("npc-peniaga-burger", 51, 9, new BABYLON.Color3(0.92,0.72,0.42));
+  makeNpc("npc-pelanggan", 60, 18, new BABYLON.Color3(0.28,0.62,0.82));
+  makeNpc("npc-peniaga-minuman", 72, 9, new BABYLON.Color3(0.82,0.34,0.28));
+
+  const interactButton = document.createElement("button");
+  interactButton.id = "interact-button";
+  interactButton.type = "button";
+  interactButton.textContent = "INTERAKSI";
+  Object.assign(interactButton.style, {
+    position: "fixed", right: "16px", bottom: "24px", zIndex: "30",
+    display: "none", padding: "13px 18px", border: "2px solid #fff",
+    borderRadius: "14px", background: "#b91c1c", color: "#fff",
+    fontWeight: "900", boxShadow: "0 3px 12px #0009"
+  });
+  document.getElementById("game-shell").appendChild(interactButton);
+  let nearbyAction = null;
+  let nearbyNpc = null;
+  interactButton.addEventListener("click", () => {
+    if (nearbyNpc) {
+      status.textContent = nearbyNpc.name + ": Hai! Selamat datang di food bazaar. Nak makan atau borak?";
+      return;
+    }
+    if (!nearbyAction) return;
+    const messages = {
+      food: "Food bazaar: pilih gerai untuk membeli makanan atau berbual dengan peniaga.",
+      public: nearbyAction.name + ": Bangunan ini menggunakan sistem interaksi umum. Aktiviti khusus akan ditambah kemudian.",
+      kitchen: "Dapur: syif memasak akan bermula di sini.",
+      boss: "Bilik bos: sesi temu duga dan pilihan jawapan akan bermula di sini."
+    };
+    status.textContent = messages[nearbyAction.type] || messages.public;
+  });
+
   const enterButton = document.getElementById("enter-map");
   let currentZoneName = "KOTA";
   let nearbyPortal = null;
@@ -364,6 +421,15 @@
     player.position.z = BABYLON.Scalar.Clamp(player.position.z, -82, 82);
     camera.target.copyFrom(player.position);
     camera.target.y += 0.5;
+    nearbyNpc = npcs.find(npc =>
+      Math.hypot(player.position.x - npc.x, player.position.z - npc.z) < 3.2
+    ) || null;
+    nearbyAction = buildingActions.find(item =>
+      Math.hypot(player.position.x - item.x, player.position.z - item.z) < item.radius
+    ) || null;
+    interactButton.style.display = nearbyNpc || nearbyAction ? "block" : "none";
+    interactButton.textContent = nearbyNpc ? "BORAK DENGAN NPC" :
+      nearbyAction && nearbyAction.type === "food" ? "PILIH GERAI" : "MASUK / INTERAKSI";
     const availablePortals = portals[currentZoneName] || [];
     const activeZone = zones[currentZoneName.toLowerCase()];
     nearbyPortal = availablePortals.find(portal =>
