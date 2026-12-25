@@ -130,7 +130,7 @@
 
   const speed = 0.12;
   engine.runRenderLoop(() => {
-    let x = -joystickAxis.x;
+    let x = joystickAxis.x;
     let z = -joystickAxis.y;
     if (keys.w || keys.arrowup) z -= 1;
     if (keys.s || keys.arrowdown) z += 1;
