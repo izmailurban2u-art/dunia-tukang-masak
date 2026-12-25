@@ -278,7 +278,7 @@
   miniMap.height = 132;
   miniMap.setAttribute("aria-label", "Mini map kawasan");
   Object.assign(miniMap.style, {
-    position: "fixed", top: "12px", right: "12px", width: "120px", height: "88px",
+    position: "fixed", top: "58px", right: "12px", width: "120px", height: "88px",
     zIndex: "12", border: "2px solid rgba(255,255,255,.9)", borderRadius: "10px",
     background: "rgba(18,28,24,.82)", boxShadow: "0 2px 10px #0009",
     pointerEvents: "none"
