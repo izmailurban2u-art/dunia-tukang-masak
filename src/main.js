@@ -10,7 +10,15 @@
     return;
   }
 
-  const engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true });
+  let engine;
+  try {
+    engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true });
+  } catch (error) {
+    joystick.style.display = "grid";
+    status.textContent = "Telefon tidak dapat memulakan grafik 3D. Cuba buka game melalui Chrome.";
+    console.error("Babylon engine error:", error);
+    return;
+  }
   const scene = new BABYLON.Scene(engine);
   scene.clearColor = new BABYLON.Color4(0.55, 0.76, 0.91, 1);
 
