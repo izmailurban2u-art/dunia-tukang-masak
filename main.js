@@ -42,6 +42,7 @@
   light.intensity = 0.9;
 
   const ground = BABYLON.MeshBuilder.CreateGround("world-ground", { width: 170, height: 170 }, scene);
+  ground.isVisible = false; // Setiap kawasan dipaparkan sebagai map tersendiri.
   const grass = new BABYLON.StandardMaterial("grass", scene);
   grass.diffuseColor = new BABYLON.Color3(0.28, 0.52, 0.25);
   ground.material = grass;
@@ -77,13 +78,13 @@
   const pavement = new BABYLON.Color3(0.66, 0.65, 0.59);
   const alleyRoad = new BABYLON.Color3(0.28, 0.29, 0.29);
   // Jalan utama bersilang, cukup lebar untuk kenderaan NPC.
-  makeRoad("kota-main-road-east-west", 0, 0, 50, 8, asphalt, 0.065);
-  makeRoad("kota-main-road-north-south", 0, 0, 8, 50, asphalt, 0.067);
+  makeRoad("kota-main-road-east-west", 0, 0, 50, 10, asphalt, 0.065);
+  makeRoad("kota-main-road-north-south", 0, 0, 10, 50, asphalt, 0.067);
   // Kaki lima di kedua-dua sisi jalan utama.
-  makeRoad("kaki-lima-utara", 0, -5.5, 50, 2.5, pavement, 0.075);
-  makeRoad("kaki-lima-selatan", 0, 5.5, 50, 2.5, pavement, 0.076);
-  makeRoad("kaki-lima-timur", 5.5, 0, 2.5, 50, pavement, 0.077);
-  makeRoad("kaki-lima-barat", -5.5, 0, 2.5, 50, pavement, 0.078);
+  makeRoad("kaki-lima-utara", 0, -6.5, 50, 3, pavement, 0.075);
+  makeRoad("kaki-lima-selatan", 0, 6.5, 50, 3, pavement, 0.076);
+  makeRoad("kaki-lima-timur", 6.5, 0, 3, 50, pavement, 0.077);
+  makeRoad("kaki-lima-barat", -6.5, 0, 3, 50, pavement, 0.078);
   // Lorong sisi dan lorong servis antara blok kedai.
   [-15, 15].forEach((z, i) => makeRoad("lorong-kedai-" + i, 0, z, 50, 4, alleyRoad, 0.068));
   [-15, 15].forEach((x, i) => makeRoad("lorong-sisi-" + i, x, 0, 4, 50, alleyRoad, 0.069));
@@ -114,7 +115,7 @@
     const building = BABYLON.MeshBuilder.CreateBox(name, { width, height, depth }, scene);
     building.position.set(x, height / 2, z);
     buildingColliders.push({ x, z, halfWidth: width / 2 + 0.55, halfDepth: depth / 2 + 0.55 });
-    const action = { name: label, x, z, radius: Math.max(width, depth) / 2 + 2.8, type: actionType, mesh: building, visuals: [building] };
+    const action = { name: label, x, z, exitX: x, exitZ: z - depth / 2 - 3.8, radius: Math.max(width, depth) / 2 + 2.8, type: actionType, mesh: building, visuals: [building] };
     const material = new BABYLON.StandardMaterial(name + "Mat", scene);
     material.diffuseColor = color;
     building.material = material;
@@ -138,14 +139,14 @@
   // Kota: bangunan rendah, lebar dan lot rumah kedai berderet.
   makeBuilding("city-hall", -18, -20, new BABYLON.Color3(0.38, 0.40, 0.48), "DEWAN KOTA", 9, 5, 7);
   makeBuilding("city-office", 18, -20, new BABYLON.Color3(0.42, 0.45, 0.52), "PEJABAT", 9, 5, 7);
-  makeBuilding("city-shop-nw-1", -19, -10, new BABYLON.Color3(0.65, 0.25, 0.16), "KEDAI 1", 7, 4.5, 6);
-  makeBuilding("city-shop-nw-2", -10, -10, new BABYLON.Color3(0.68, 0.48, 0.20), "KEDAI 2", 7, 4.5, 6);
-  makeBuilding("city-shop-ne-1", 10, -10, new BABYLON.Color3(0.25, 0.42, 0.62), "KEDAI 3", 7, 4.5, 6);
-  makeBuilding("city-shop-ne-2", 19, -10, new BABYLON.Color3(0.58, 0.32, 0.20), "KEDAI 4", 7, 4.5, 6);
-  makeBuilding("city-shop-sw-1", -19, 10, new BABYLON.Color3(0.55, 0.30, 0.22), "KEDAI 5", 7, 4.5, 6);
-  makeBuilding("city-shop-sw-2", -10, 10, new BABYLON.Color3(0.68, 0.52, 0.24), "KEDAI 6", 7, 4.5, 6);
-  makeBuilding("city-shop-se-1", 10, 10, new BABYLON.Color3(0.26, 0.46, 0.57), "KEDAI 7", 7, 4.5, 6);
-  makeBuilding("city-shop-se-2", 19, 10, new BABYLON.Color3(0.63, 0.35, 0.18), "KEDAI 8", 7, 4.5, 6);
+  makeBuilding("city-shop-nw-1", -18, -11, new BABYLON.Color3(0.65, 0.25, 0.16), "KEDAI 1", 6, 4.2, 5);
+  makeBuilding("city-shop-nw-2", -9, -11, new BABYLON.Color3(0.68, 0.48, 0.20), "KEDAI 2", 6, 4.2, 5);
+  makeBuilding("city-shop-ne-1", 9, -11, new BABYLON.Color3(0.25, 0.42, 0.62), "KEDAI 3", 6, 4.2, 5);
+  makeBuilding("city-shop-ne-2", 18, -11, new BABYLON.Color3(0.58, 0.32, 0.20), "KEDAI 4", 6, 4.2, 5);
+  makeBuilding("city-shop-sw-1", -18, 11, new BABYLON.Color3(0.55, 0.30, 0.22), "KEDAI 5", 6, 4.2, 5);
+  makeBuilding("city-shop-sw-2", -9, 11, new BABYLON.Color3(0.68, 0.52, 0.24), "KEDAI 6", 6, 4.2, 5);
+  makeBuilding("city-shop-se-1", 9, 11, new BABYLON.Color3(0.26, 0.46, 0.57), "KEDAI 7", 6, 4.2, 5);
+  makeBuilding("city-shop-se-2", 18, 11, new BABYLON.Color3(0.63, 0.35, 0.18), "KEDAI 8", 6, 4.2, 5);
 
   // Setiap kawasan diberi mercu tanda dan warna suasana tersendiri.
   makeBuilding("market-hall", 58, -7, new BABYLON.Color3(0.25, 0.42, 0.72), "PASAR", 8, 4, 6);
@@ -354,7 +355,7 @@
     const action = currentInterior;
     clearInterior();
     action.visuals.forEach(mesh => { mesh.isVisible = true; });
-    player.position.set(action.x, 0.9, action.z - action.radius - 1.2);
+    player.position.set(action.exitX, 0.9, action.exitZ);
     currentInterior = null;
     exitInteriorButton.style.display = "none";
     status.textContent = "Kembali ke luar bangunan.";
@@ -380,6 +381,26 @@
   const enterButton = document.getElementById("enter-map");
   let currentZoneName = "KOTA";
   let nearbyPortal = null;
+  const zoneKeys = Object.keys(zones);
+  function applyActiveMap() {
+    const activeKey = currentZoneName.toLowerCase();
+    const activeCenter = zones[activeKey];
+    scene.meshes.forEach(mesh => {
+      if (mesh === player || mesh === head || mesh.name === "world-ground" || mesh.name.startsWith("interior-")) {
+        mesh.isVisible = mesh.name !== "world-ground";
+        return;
+      }
+      let nearestKey = zoneKeys[0];
+      let nearestDistance = Infinity;
+      zoneKeys.forEach(key => {
+        const zone = zones[key];
+        const distance = Math.hypot(mesh.position.x - zone.x, mesh.position.z - zone.z);
+        if (distance < nearestDistance) { nearestDistance = distance; nearestKey = key; }
+      });
+      mesh.isVisible = nearestKey === activeKey;
+    });
+    camera.target.set(activeCenter.x, 1.4, activeCenter.z);
+  }
   const portals = {
     KOTA: [
       { x: 24, z: 0, label: "ENTER PASAR", target: "pasar", spawn: { x: -18, z: 0 } },
@@ -471,6 +492,7 @@
       player.position.x = destination.x + nearbyPortal.spawn.x;
       player.position.z = destination.z + nearbyPortal.spawn.z;
       currentZoneName = destination.name;
+      applyActiveMap();
       nearbyPortal = null;
       enterButton.classList.remove("visible");
       enterButton.setAttribute("aria-hidden", "true");
@@ -576,6 +598,7 @@
     );
   }
 
+  applyActiveMap();
   const speed = 0.12;
   engine.runRenderLoop(() => {
     let x = joystickAxis.x;
@@ -626,7 +649,7 @@
       enterButton.classList.toggle("visible", !!nearbyPortal);
       enterButton.setAttribute("aria-hidden", nearbyPortal ? "false" : "true");
     }
-    if (!currentInterior) status.textContent = "Kawasan: " + currentZoneName + " · Dunia bersambung";
+    if (!currentInterior) status.textContent = "MAP: " + currentZoneName + " · Kawasan berasingan";
     drawMiniMap();
     scene.render();
   });
