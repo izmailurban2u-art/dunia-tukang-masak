@@ -120,18 +120,34 @@
   makeBuilding("village-house", -5, -58, new BABYLON.Color3(0.62, 0.42, 0.22), "KAMPUNG");
   makeBuilding("farm-shed", 5, 58, new BABYLON.Color3(0.42, 0.55, 0.24), "LADANG");
   makeBuilding("port-store", -58, 5, new BABYLON.Color3(0.25, 0.48, 0.58), "PELABUHAN");
-  const zoneNav = document.getElementById("zone-nav");
+  const enterButton = document.getElementById("enter-map");
   let currentZoneName = "KOTA";
-  const zoneButtons = zoneNav ? zoneNav.querySelectorAll("[data-zone]") : [];
-  zoneButtons.forEach(button => {
-    button.addEventListener("click", () => {
-      const destination = zones[button.dataset.zone];
+  let nearbyPortal = null;
+  const portals = {
+    KOTA: [
+      { x: 23, z: 0, label: "ENTER PASAR", target: "pasar", spawn: { x: 76, z: 0 } },
+      { x: 0, z: -23, label: "ENTER KAMPUNG", target: "kampung", spawn: { x: 0, z: -76 } },
+      { x: -23, z: 0, label: "ENTER PELABUHAN", target: "pelabuhan", spawn: { x: -76, z: 0 } },
+      { x: 0, z: 23, label: "ENTER LADANG", target: "ladang", spawn: { x: 0, z: 76 } }
+    ],
+    PASAR: [{ x: 34, z: 0, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 18, z: 0 } }],
+    KAMPUNG: [{ x: 0, z: -34, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 0, z: -18 } }],
+    LADANG: [{ x: 0, z: 34, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 0, z: 18 } }],
+    PELABUHAN: [{ x: -34, z: 0, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: -18, z: 0 } }]
+  };
+  if (enterButton) {
+    enterButton.addEventListener("click", () => {
+      if (!nearbyPortal) return;
+      const destination = zones[nearbyPortal.target];
       if (!destination) return;
-      player.position.x = destination.x;
-      player.position.z = destination.z;
+      player.position.x = destination.x + nearbyPortal.spawn.x;
+      player.position.z = destination.z + nearbyPortal.spawn.z;
       currentZoneName = destination.name;
+      nearbyPortal = null;
+      enterButton.classList.remove("visible");
+      enterButton.setAttribute("aria-hidden", "true");
     });
-  });
+  }
 
   const keys = Object.create(null);
   const joystickAxis = { x: 0, y: 0 };
@@ -179,7 +195,7 @@
   const speed = 0.12;
   engine.runRenderLoop(() => {
     let x = joystickAxis.x;
-    let z = joystickAxis.y;
+    let z = -joystickAxis.y;
     if (keys.w || keys.arrowup) z -= 1;
     if (keys.s || keys.arrowdown) z += 1;
     if (keys.a || keys.arrowleft) x -= 1;
@@ -196,6 +212,15 @@
     player.position.z = BABYLON.Scalar.Clamp(player.position.z, -82, 82);
     camera.target.copyFrom(player.position);
     camera.target.y += 0.5;
+    const availablePortals = portals[currentZoneName] || [];
+    nearbyPortal = availablePortals.find(portal =>
+      Math.hypot(player.position.x - portal.x, player.position.z - portal.z) < 4.5
+    ) || null;
+    if (enterButton) {
+      enterButton.textContent = nearbyPortal ? nearbyPortal.label : "ENTER";
+      enterButton.classList.toggle("visible", !!nearbyPortal);
+      enterButton.setAttribute("aria-hidden", nearbyPortal ? "false" : "true");
+    }
     status.textContent = "Kawasan: " + currentZoneName + " · Dunia bersambung";
     scene.render();
   });
