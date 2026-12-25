@@ -1,0 +1,13 @@
+* { box-sizing: border-box; }
+html, body, #game-shell { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #171717; }
+body { font-family: system-ui, sans-serif; color: #fff; touch-action: none; }
+#game-canvas { display: block; width: 100%; height: 100%; outline: none; }
+#hud { position: fixed; top: 14px; left: 14px; right: 14px; z-index: 2; pointer-events: none; text-shadow: 0 2px 5px #000; }
+.game-title { font-size: 14px; font-weight: 900; letter-spacing: 1.5px; color: #ffd43b; }
+#status { margin-top: 5px; font-size: 13px; }
+.hint { margin-top: 4px; color: #eee; font-size: 11px; }
+#touch-controls { position: fixed; left: 18px; bottom: 22px; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.touch-row { display: flex; gap: 5px; }
+#touch-controls button { width: 52px; height: 48px; border: 1px solid #ffffff66; border-radius: 12px; background: #202020bb; color: white; font-size: 20px; font-weight: 700; touch-action: none; }
+#touch-controls button:active { background: #b91c1c; }
+@media (min-width: 800px) { #touch-controls { opacity: .65; } }
