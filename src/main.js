@@ -3,6 +3,8 @@
 
   const canvas = document.getElementById("game-canvas");
   const status = document.getElementById("status");
+  const joystick = document.getElementById("joystick");
+  const stick = document.getElementById("joystick-stick");
   if (!window.BABYLON) {
     status.textContent = "Enjin 3D gagal dimuatkan. Semak sambungan internet.";
     return;
@@ -70,28 +72,60 @@
   makeBuilding("work", 0, 9, new BABYLON.Color3(0.42, 0.38, 0.3), "TEMPAT KERJA");
 
   const keys = Object.create(null);
-  const touch = { forward: false, back: false, left: false, right: false };
+  const joystickAxis = { x: 0, y: 0 };
+  let joystickPointer = null;
+  const maxTravel = 36;
+
+  function moveJoystick(event) {
+    const rect = joystick.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+    let dx = event.clientX - centerX;
+    let dy = event.clientY - centerY;
+    const distance = Math.hypot(dx, dy);
+    if (distance > maxTravel) {
+      dx = dx / distance * maxTravel;
+      dy = dy / distance * maxTravel;
+    }
+    joystickAxis.x = dx / maxTravel;
+    joystickAxis.y = dy / maxTravel;
+    stick.style.transform = "translate(" + dx + "px, " + dy + "px)";
+  }
+
+  joystick.addEventListener("pointerdown", event => {
+    event.preventDefault();
+    joystickPointer = event.pointerId;
+    joystick.setPointerCapture(event.pointerId);
+    moveJoystick(event);
+  });
+  joystick.addEventListener("pointermove", event => {
+    if (event.pointerId === joystickPointer) moveJoystick(event);
+  });
+  function releaseJoystick(event) {
+    if (event.pointerId !== joystickPointer) return;
+    joystickPointer = null;
+    joystickAxis.x = 0;
+    joystickAxis.y = 0;
+    stick.style.transform = "translate(0, 0)";
+  }
+  joystick.addEventListener("pointerup", releaseJoystick);
+  joystick.addEventListener("pointercancel", releaseJoystick);
+
   window.addEventListener("keydown", e => { keys[e.key.toLowerCase()] = true; });
   window.addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
-  document.querySelectorAll("[data-move]").forEach(button => {
-    const direction = button.dataset.move;
-    const set = value => { touch[direction] = value; };
-    button.addEventListener("pointerdown", e => { e.preventDefault(); set(true); });
-    ["pointerup", "pointercancel", "pointerleave"].forEach(type =>
-      button.addEventListener(type, () => set(false))
-    );
-  });
 
   const speed = 0.12;
   engine.runRenderLoop(() => {
-    let x = 0, z = 0;
-    if (keys.w || keys.arrowup || touch.forward) z -= 1;
-    if (keys.s || keys.arrowdown || touch.back) z += 1;
-    if (keys.a || keys.arrowleft || touch.left) x -= 1;
-    if (keys.d || keys.arrowright || touch.right) x += 1;
+    let x = joystickAxis.x;
+    let z = joystickAxis.y;
+    if (keys.w || keys.arrowup) z -= 1;
+    if (keys.s || keys.arrowdown) z += 1;
+    if (keys.a || keys.arrowleft) x -= 1;
+    if (keys.d || keys.arrowright) x += 1;
     if (x || z) {
       const length = Math.hypot(x, z);
-      x /= length; z /= length;
+      x /= Math.max(1, length);
+      z /= Math.max(1, length);
       player.position.x += x * speed;
       player.position.z += z * speed;
       player.rotation.y = Math.atan2(x, z);
@@ -105,5 +139,5 @@
   });
 
   window.addEventListener("resize", () => engine.resize());
-  status.textContent = "Dunia sedia. Cuba gerakkan watak!";
+  status.textContent = "Dunia sedia. Cuba joystick!";
 })();
