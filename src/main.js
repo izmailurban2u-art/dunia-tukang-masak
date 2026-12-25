@@ -165,6 +165,112 @@
   makeBuilding("village-house-2", 8, -65, new BABYLON.Color3(0.58, 0.36, 0.20), "KAMPUNG", 5, 3, 5);
   makeBuilding("farm-shed", 5, 58, new BABYLON.Color3(0.42, 0.55, 0.24), "LADANG", 7, 3, 6);
   makeBuilding("port-store", -58, 5, new BABYLON.Color3(0.25, 0.48, 0.58), "GUDANG", 7, 4, 6);
+  // Props kawasan: fungsi kecil boleh diguna semula tanpa kod khas setiap objek.
+  function makeTree(name, x, z, scale = 1) {
+    const trunk = BABYLON.MeshBuilder.CreateCylinder(name + "-trunk", {
+      height: 2.2 * scale, diameterTop: 0.28 * scale, diameterBottom: 0.42 * scale, tessellation: 7
+    }, scene);
+    trunk.position.set(x, 1.1 * scale, z);
+    const trunkMat = new BABYLON.StandardMaterial(name + "-trunk-mat", scene);
+    trunkMat.diffuseColor = new BABYLON.Color3(0.38, 0.23, 0.12);
+    trunk.material = trunkMat;
+    const crown = BABYLON.MeshBuilder.CreateSphere(name + "-crown", {
+      diameter: 2.2 * scale, segments: 6
+    }, scene);
+    crown.position.set(x, 2.65 * scale, z);
+    const crownMat = new BABYLON.StandardMaterial(name + "-crown-mat", scene);
+    crownMat.diffuseColor = new BABYLON.Color3(0.16, 0.40, 0.19);
+    crown.material = crownMat;
+  }
+
+  function makeCropRow(name, x, z, count, spacing = 1.25) {
+    const mat = new BABYLON.StandardMaterial(name + "-mat", scene);
+    mat.diffuseColor = new BABYLON.Color3(0.32, 0.58, 0.20);
+    for (let i = 0; i < count; i++) {
+      const crop = BABYLON.MeshBuilder.CreateCylinder(name + "-" + i, {
+        height: 0.72, diameterTop: 0.12, diameterBottom: 0.34, tessellation: 5
+      }, scene);
+      crop.position.set(x + i * spacing, 0.36, z);
+      crop.material = mat;
+    }
+  }
+
+  function makeBazaarCanopy(name, x, z, color) {
+    const roof = BABYLON.MeshBuilder.CreateBox(name + "-roof", {
+      width: 4.9, height: 0.18, depth: 4.2
+    }, scene);
+    roof.position.set(x, 3.05, z);
+    const roofMat = new BABYLON.StandardMaterial(name + "-roof-mat", scene);
+    roofMat.diffuseColor = color;
+    roof.material = roofMat;
+    [[-2.2,-1.8],[2.2,-1.8],[-2.2,1.8],[2.2,1.8]].forEach((offset, i) => {
+      const post = BABYLON.MeshBuilder.CreateCylinder(name + "-post-" + i, {
+        height: 2.9, diameter: 0.13, tessellation: 6
+      }, scene);
+      post.position.set(x + offset[0], 1.45, z + offset[1]);
+      const postMat = new BABYLON.StandardMaterial(name + "-post-mat-" + i, scene);
+      postMat.diffuseColor = new BABYLON.Color3(0.28, 0.20, 0.13);
+      post.material = postMat;
+    });
+  }
+
+  // PASAR: kanopi berwarna dan ruang gerai terbuka.
+  bazaarStalls.forEach((stall, i) => makeBazaarCanopy(
+    "bazaar-canopy-" + i, stall.x, stall.z,
+    [new BABYLON.Color3(0.72,0.18,0.14), new BABYLON.Color3(0.88,0.62,0.18),
+     new BABYLON.Color3(0.30,0.52,0.25), new BABYLON.Color3(0.20,0.43,0.72)][i]
+  ));
+
+  // KAMPUNG: pokok teduh di sekitar rumah, tidak menutup laluan utama.
+  makeTree("kampung-tree-1", -16, -69, 1.15);
+  makeTree("kampung-tree-2", 16, -53, 1.05);
+  makeTree("kampung-tree-3", -15, -45, 0.95);
+  makeTree("kampung-tree-4", 18, -70, 1.1);
+
+  // LADANG: batas tanaman tersusun dalam barisan.
+  [-13, -10, 12, 15].forEach((x, row) => {
+    makeCropRow("farm-crop-row-" + row, x, 45, 9, 1.15);
+    makeCropRow("farm-crop-row-" + row + "-b", x, 69, 9, 1.15);
+  });
+  const farmPath = BABYLON.MeshBuilder.CreateGround("farm-middle-path", {
+    width: 5, height: 25
+  }, scene);
+  farmPath.position.set(0, 0.055, 57);
+  const farmPathMat = new BABYLON.StandardMaterial("farm-middle-path-mat", scene);
+  farmPathMat.diffuseColor = new BABYLON.Color3(0.55, 0.43, 0.27);
+  farmPath.material = farmPathMat;
+
+  // PELABUHAN: kawasan air, jeti dan sebuah bot kargo ringkas.
+  const harborWater = BABYLON.MeshBuilder.CreateGround("harbor-water", {
+    width: 13, height: 36
+  }, scene);
+  harborWater.position.set(-76, 0.045, 0);
+  const waterMat = new BABYLON.StandardMaterial("harbor-water-mat", scene);
+  waterMat.diffuseColor = new BABYLON.Color3(0.10, 0.39, 0.58);
+  waterMat.alpha = 0.92;
+  harborWater.material = waterMat;
+  const dock = BABYLON.MeshBuilder.CreateBox("harbor-dock", {
+    width: 4.5, height: 0.35, depth: 23
+  }, scene);
+  dock.position.set(-68.5, 0.28, 2);
+  const dockMat = new BABYLON.StandardMaterial("harbor-dock-mat", scene);
+  dockMat.diffuseColor = new BABYLON.Color3(0.42, 0.29, 0.17);
+  dock.material = dockMat;
+  const boat = BABYLON.MeshBuilder.CreateBox("harbor-boat", {
+    width: 4.2, height: 0.8, depth: 10
+  }, scene);
+  boat.position.set(-76, 0.48, -2);
+  const boatMat = new BABYLON.StandardMaterial("harbor-boat-mat", scene);
+  boatMat.diffuseColor = new BABYLON.Color3(0.68, 0.28, 0.16);
+  boat.material = boatMat;
+  const cabin = BABYLON.MeshBuilder.CreateBox("harbor-boat-cabin", {
+    width: 2.2, height: 1.5, depth: 2.5
+  }, scene);
+  cabin.position.set(-76, 1.55, -2);
+  const cabinMat = new BABYLON.StandardMaterial("harbor-boat-cabin-mat", scene);
+  cabinMat.diffuseColor = new BABYLON.Color3(0.88, 0.84, 0.68);
+  cabin.material = cabinMat;
+
   // NPC asas untuk dicapai melalui sistem interaksi umum.
   const npcs = [];
   function makeNpc(name, x, z, color) {
