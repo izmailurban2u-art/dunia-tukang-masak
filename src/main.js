@@ -88,6 +88,13 @@
   [-15, 15].forEach((z, i) => makeRoad("lorong-kedai-" + i, 0, z, 50, 4, alleyRoad, 0.068));
   [-15, 15].forEach((x, i) => makeRoad("lorong-sisi-" + i, x, 0, 4, 50, alleyRoad, 0.069));
 
+  // Laluan penghubung ke setiap kawasan luar; pemain perlu guna portal.
+  const zonePath = new BABYLON.Color3(0.42, 0.39, 0.31);
+  makeRoad("laluan-pasar", 58, 0, 50, 5, zonePath, 0.071);
+  makeRoad("laluan-kampung", 0, -58, 5, 50, zonePath, 0.071);
+  makeRoad("laluan-ladang", 0, 58, 5, 50, zonePath, 0.071);
+  makeRoad("laluan-pelabuhan", -58, 0, 50, 5, zonePath, 0.071);
+
   const player = BABYLON.MeshBuilder.CreateBox("player", { width: 0.8, height: 1.8, depth: 0.6 }, scene);
   player.position.y = 0.9;
   const playerMat = new BABYLON.StandardMaterial("playerMat", scene);
@@ -417,8 +424,9 @@
       if (!collidesWithBuilding(player.position.x, nextZ)) player.position.z = nextZ;
       player.rotation.y = Math.atan2(x, z);
     }
-    player.position.x = BABYLON.Scalar.Clamp(player.position.x, -82, 82);
-    player.position.z = BABYLON.Scalar.Clamp(player.position.z, -82, 82);
+    const movementZone = zones[currentZoneName.toLowerCase()];
+    player.position.x = BABYLON.Scalar.Clamp(player.position.x, movementZone.x - 24, movementZone.x + 24);
+    player.position.z = BABYLON.Scalar.Clamp(player.position.z, movementZone.z - 24, movementZone.z + 24);
     camera.target.copyFrom(player.position);
     camera.target.y += 0.5;
     nearbyNpc = npcs.find(npc =>
