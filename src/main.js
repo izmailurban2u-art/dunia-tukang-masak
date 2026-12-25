@@ -163,6 +163,42 @@
     markerMat.emissiveColor = new BABYLON.Color3(1, 1, 1);
     markerMat.backFaceCulling = false;
     marker.material = markerMat;
+
+    // Papan tanda arah tambahan di sepanjang laluan menuju portal.
+    const sideOffset = portal.x !== 0 ? 2.2 : 2.2;
+    const signX = center.x + portal.x * 0.55 + (portal.x === 0 ? sideOffset : 0);
+    const signZ = center.z + portal.z * 0.55 + (portal.z === 0 ? sideOffset : 0);
+    const arrow = portal.x > 0 ? "→" : portal.x < 0 ? "←" : portal.z < 0 ? "↑" : "↓";
+    const post = BABYLON.MeshBuilder.CreateCylinder("direction-post-" + zoneName + index, {
+      diameter: 0.16, height: 1.8, tessellation: 8
+    }, scene);
+    post.position.set(signX, 0.9, signZ);
+    const postMat = new BABYLON.StandardMaterial("direction-post-mat-" + zoneName + index, scene);
+    postMat.diffuseColor = new BABYLON.Color3(0.28, 0.20, 0.12);
+    post.material = postMat;
+
+    const board = BABYLON.MeshBuilder.CreateBox("direction-board-" + zoneName + index, {
+      width: 3.4, height: 0.82, depth: 0.14
+    }, scene);
+    board.position.set(signX, 1.85, signZ);
+    const boardMat = new BABYLON.StandardMaterial("direction-board-mat-" + zoneName + index, scene);
+    boardMat.diffuseColor = new BABYLON.Color3(0.98, 0.82, 0.22);
+    board.material = boardMat;
+
+    const boardText = BABYLON.MeshBuilder.CreatePlane("direction-board-text-" + zoneName + index, {
+      width: 3.15, height: 0.68
+    }, scene);
+    boardText.position.set(signX, 1.85, signZ - 0.09);
+    boardText.billboardMode = BABYLON.Mesh.BILLBOARDMODE_ALL;
+    const boardTexture = new BABYLON.DynamicTexture("direction-board-texture-" + zoneName + index, {
+      width: 512, height: 128
+    }, scene);
+    boardTexture.drawText(arrow + " " + portal.target.toUpperCase(), null, 88, "bold 58px Arial", "#202020", "transparent", true);
+    const boardTextMat = new BABYLON.StandardMaterial("direction-board-text-mat-" + zoneName + index, scene);
+    boardTextMat.diffuseTexture = boardTexture;
+    boardTextMat.emissiveColor = new BABYLON.Color3(1, 1, 1);
+    boardTextMat.backFaceCulling = false;
+    boardText.material = boardTextMat;
   }
 
   Object.entries(portals).forEach(([zoneName, entries]) => {
