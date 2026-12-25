@@ -12,14 +12,79 @@
     <canvas id="game-canvas" aria-label="Dunia permainan 3D"></canvas>
     <div id="hud">
       <div class="game-title">DUNIA TUKANG MASAK</div>
-      <div id="status">Memuatkan dunia...</div>
+      <div id="status">Memuatkan enjin 3D...</div>
       <div class="hint">Gerak: joystick sentuh · Pusing kamera: swipe skrin</div>
     </div>
     <div id="joystick" aria-label="Joystick untuk gerakkan watak">
       <div id="joystick-stick"></div>
     </div>
   </div>
-  <script src="https://cdn.babylonjs.com/babylon.js"></script>
-  <script src="src/main.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      var status = document.getElementById("status");
+      var sources = [
+        "https://cdn.babylonjs.com/babylon.js",
+        "https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js"
+      ];
+      var index = 0;
+      function loadEngine() {
+        if (window.BABYLON) return loadGame();
+        if (index >= sources.length) {
+          status.textContent = "Enjin 3D gagal dimuatkan. Buka dengan internet dan cuba semula.";
+          return;
+        }
+        var script = document.createElement("script");
+        var finished = false;
+        var timer = setTimeout(function () {
+          if (finished) return;
+          finished = true;
+          script.remove();
+          index++;
+          loadEngine();
+        }, 12000);
+        script.src = sources[index];
+        script.onload = function () {
+          if (finished) return;
+          finished = true;
+          clearTimeout(timer);
+          if (window.BABYLON) loadGame();
+          else {
+            index++;
+            loadEngine();
+          }
+        };
+        script.onerror = function () {
+          if (finished) return;
+          finished = true;
+          clearTimeout(timer);
+          index++;
+          loadEngine();
+        };
+        document.head.appendChild(script);
+      }
+      function loadGame() {
+        status.textContent = "Enjin siap. Membina dunia...";
+        var game = document.createElement("script");
+        game.src = "src/main.js";
+        game.onload = function () {
+          if (status.textContent === "Enjin siap. Membina dunia...") {
+            status.textContent = "Fail game dimuatkan, tetapi dunia belum bermula.";
+          }
+        };
+        game.onerror = function () {
+          status.textContent = "Fail src/main.js tidak dapat dibuka. Pastikan semua fail diekstrak bersama.";
+        };
+        document.body.appendChild(game);
+      }
+      window.addEventListener("error", function (event) {
+        status.textContent = "Ralat game: " + (event.message || "JavaScript gagal berjalan");
+      });
+      window.addEventListener("unhandledrejection", function () {
+        status.textContent = "Ralat semasa memulakan dunia 3D.";
+      });
+      loadEngine();
+    })();
+  </script>
 </body>
 </html>
