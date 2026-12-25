@@ -66,17 +66,27 @@
     mat.diffuseColor = zoneColors[i];
     land.material = mat;
   });
-  function makeRoad(name, x, z, width, height) {
-    const road = BABYLON.MeshBuilder.CreateGround(name, { width, height }, scene);
-    road.position.set(x, 0.06, z);
+  function makeRoad(name, x, z, width, depth, color, y = 0.06) {
+    const road = BABYLON.MeshBuilder.CreateGround(name, { width, height: depth }, scene);
+    road.position.set(x, y, z);
     const mat = new BABYLON.StandardMaterial(name + "-mat", scene);
-    mat.diffuseColor = new BABYLON.Color3(0.30, 0.30, 0.29);
+    mat.diffuseColor = color;
     road.material = mat;
   }
-  makeRoad("road-to-market", 29, 0, 12, 10);
-  makeRoad("road-to-port", -29, 0, 12, 10);
-  makeRoad("road-to-village", 0, -29, 10, 12);
-  makeRoad("road-to-farm", 0, 29, 10, 12);
+  const asphalt = new BABYLON.Color3(0.20, 0.21, 0.22);
+  const pavement = new BABYLON.Color3(0.66, 0.65, 0.59);
+  const alleyRoad = new BABYLON.Color3(0.28, 0.29, 0.29);
+  // Jalan utama bersilang, cukup lebar untuk kenderaan NPC.
+  makeRoad("kota-main-road-east-west", 0, 0, 50, 8, asphalt, 0.065);
+  makeRoad("kota-main-road-north-south", 0, 0, 8, 50, asphalt, 0.067);
+  // Kaki lima di kedua-dua sisi jalan utama.
+  makeRoad("kaki-lima-utara", 0, -5.5, 50, 2.5, pavement, 0.075);
+  makeRoad("kaki-lima-selatan", 0, 5.5, 50, 2.5, pavement, 0.076);
+  makeRoad("kaki-lima-timur", 5.5, 0, 2.5, 50, pavement, 0.077);
+  makeRoad("kaki-lima-barat", -5.5, 0, 2.5, 50, pavement, 0.078);
+  // Lorong sisi dan lorong servis antara blok kedai.
+  [-15, 15].forEach((z, i) => makeRoad("lorong-kedai-" + i, 0, z, 50, 4, alleyRoad, 0.068));
+  [-15, 15].forEach((x, i) => makeRoad("lorong-sisi-" + i, x, 0, 4, 50, alleyRoad, 0.069));
 
   const player = BABYLON.MeshBuilder.CreateBox("player", { width: 0.8, height: 1.8, depth: 0.6 }, scene);
   player.position.y = 0.9;
@@ -114,13 +124,17 @@
     plane.material = textMat;
   }
 
-  // Kota: blok bangunan tinggi dan deretan rumah kedai.
-  makeBuilding("city-hall", -10, -10, new BABYLON.Color3(0.38, 0.40, 0.48), "KOTA", 6, 10, 6);
-  makeBuilding("city-tower-east", 10, -10, new BABYLON.Color3(0.48, 0.50, 0.57), "MENARA", 6, 14, 6);
-  makeBuilding("city-tower-west", -10, 10, new BABYLON.Color3(0.42, 0.45, 0.52), "PEJABAT", 6, 8, 6);
-  makeBuilding("city-shop-1", 8, 8, new BABYLON.Color3(0.65, 0.25, 0.16), "KEDAI", 5, 4, 5);
-  makeBuilding("city-shop-2", 15, 8, new BABYLON.Color3(0.68, 0.48, 0.20), "WARUNG", 5, 4, 5);
-  makeBuilding("city-shop-3", 8, 15, new BABYLON.Color3(0.25, 0.42, 0.62), "KAFE", 5, 4, 5);
+  // Kota: bangunan rendah, lebar dan lot rumah kedai berderet.
+  makeBuilding("city-hall", -18, -20, new BABYLON.Color3(0.38, 0.40, 0.48), "DEWAN KOTA", 9, 5, 7);
+  makeBuilding("city-office", 18, -20, new BABYLON.Color3(0.42, 0.45, 0.52), "PEJABAT", 9, 5, 7);
+  makeBuilding("city-shop-nw-1", -19, -10, new BABYLON.Color3(0.65, 0.25, 0.16), "KEDAI 1", 7, 4.5, 6);
+  makeBuilding("city-shop-nw-2", -10, -10, new BABYLON.Color3(0.68, 0.48, 0.20), "KEDAI 2", 7, 4.5, 6);
+  makeBuilding("city-shop-ne-1", 10, -10, new BABYLON.Color3(0.25, 0.42, 0.62), "KEDAI 3", 7, 4.5, 6);
+  makeBuilding("city-shop-ne-2", 19, -10, new BABYLON.Color3(0.58, 0.32, 0.20), "KEDAI 4", 7, 4.5, 6);
+  makeBuilding("city-shop-sw-1", -19, 10, new BABYLON.Color3(0.55, 0.30, 0.22), "KEDAI 5", 7, 4.5, 6);
+  makeBuilding("city-shop-sw-2", -10, 10, new BABYLON.Color3(0.68, 0.52, 0.24), "KEDAI 6", 7, 4.5, 6);
+  makeBuilding("city-shop-se-1", 10, 10, new BABYLON.Color3(0.26, 0.46, 0.57), "KEDAI 7", 7, 4.5, 6);
+  makeBuilding("city-shop-se-2", 19, 10, new BABYLON.Color3(0.63, 0.35, 0.18), "KEDAI 8", 7, 4.5, 6);
 
   // Setiap kawasan diberi mercu tanda dan warna suasana tersendiri.
   makeBuilding("market-hall", 58, -7, new BABYLON.Color3(0.25, 0.42, 0.72), "PASAR", 8, 4, 6);
