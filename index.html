@@ -66,14 +66,14 @@
       function loadGame() {
         status.textContent = "Enjin siap. Membina dunia...";
         var game = document.createElement("script");
-        game.src = "src/main.js";
+        game.src = "main.js";
         game.onload = function () {
           if (status.textContent === "Enjin siap. Membina dunia...") {
             status.textContent = "Fail game dimuatkan, tetapi dunia belum bermula.";
           }
         };
         game.onerror = function () {
-          status.textContent = "Fail src/main.js tidak dapat dibuka. Pastikan semua fail diekstrak bersama.";
+          status.textContent = "Fail main.js tidak dapat dibuka. Pastikan fail utama diekstrak bersama.";
         };
         document.body.appendChild(game);
       }
