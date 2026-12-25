@@ -5,6 +5,12 @@
   const status = document.getElementById("status");
   const joystick = document.getElementById("joystick");
   const stick = document.getElementById("joystick-stick");
+  window.addEventListener("error", event => {
+    if (status) status.textContent = "Ralat game: " + (event.message || "fungsi 3D gagal");
+  });
+  window.addEventListener("unhandledrejection", () => {
+    if (status) status.textContent = "Ralat semasa menjalankan dunia 3D.";
+  });
   if (!window.BABYLON) {
     status.textContent = "Enjin 3D gagal dimuatkan. Semak sambungan internet.";
     return;
