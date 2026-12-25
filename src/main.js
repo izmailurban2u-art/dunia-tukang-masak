@@ -114,7 +114,7 @@
     const building = BABYLON.MeshBuilder.CreateBox(name, { width, height, depth }, scene);
     building.position.set(x, height / 2, z);
     buildingColliders.push({ x, z, halfWidth: width / 2 + 0.55, halfDepth: depth / 2 + 0.55 });
-    buildingActions.push({ name: label, x, z, radius: Math.max(width, depth) / 2 + 2.8, type: actionType });
+    const action = { name: label, x, z, radius: Math.max(width, depth) / 2 + 2.8, type: actionType, mesh: building, visuals: [building] };
     const material = new BABYLON.StandardMaterial(name + "Mat", scene);
     material.diffuseColor = color;
     building.material = material;
@@ -131,6 +131,8 @@
     textMat.diffuseTexture = texture;
     textMat.emissiveColor = new BABYLON.Color3(1, 1, 1);
     plane.material = textMat;
+    action.visuals.push(sign, plane);
+    buildingActions.push(action);
   }
 
   // Kota: bangunan rendah, lebar dan lot rumah kedai berderet.
@@ -298,6 +300,67 @@
   document.getElementById("game-shell").appendChild(interactButton);
   let nearbyAction = null;
   let nearbyNpc = null;
+  let currentInterior = null;
+  let interiorMeshes = [];
+  const exitInteriorButton = document.createElement("button");
+  exitInteriorButton.id = "exit-interior-button";
+  exitInteriorButton.type = "button";
+  exitInteriorButton.textContent = "KELUAR BANGUNAN";
+  Object.assign(exitInteriorButton.style, {
+    position: "fixed", left: "50%", bottom: "24px", transform: "translateX(-50%)",
+    zIndex: "31", display: "none", padding: "13px 18px", border: "2px solid #fff",
+    borderRadius: "14px", background: "#202020", color: "#fff", fontWeight: "900"
+  });
+  document.getElementById("game-shell").appendChild(exitInteriorButton);
+
+  function clearInterior() {
+    interiorMeshes.forEach(mesh => mesh.dispose());
+    interiorMeshes = [];
+  }
+
+  function makeInteriorProp(name, x, y, z, width, height, depth, color) {
+    const prop = BABYLON.MeshBuilder.CreateBox(name, { width, height, depth }, scene);
+    prop.position.set(x, y, z);
+    const mat = new BABYLON.StandardMaterial(name + "-mat", scene);
+    mat.diffuseColor = color;
+    prop.material = mat;
+    interiorMeshes.push(prop);
+    return prop;
+  }
+
+  function enterBuilding(action) {
+    if (!action || action.type === "food") return;
+    currentInterior = action;
+    action.visuals.forEach(mesh => { mesh.isVisible = false; });
+    clearInterior();
+    const x = action.x;
+    const z = action.z;
+    const wall = new BABYLON.Color3(0.78, 0.73, 0.62);
+    makeInteriorProp("interior-floor", x, 0.13, z, 8, 0.18, 7, new BABYLON.Color3(0.48, 0.39, 0.29));
+    makeInteriorProp("interior-back-wall", x, 1.8, z + 3.5, 8, 3.4, 0.2, wall);
+    makeInteriorProp("interior-left-wall", x - 4, 1.8, z, 0.2, 3.4, 7, wall);
+    makeInteriorProp("interior-right-wall", x + 4, 1.8, z, 0.2, 3.4, 7, wall);
+    makeInteriorProp("interior-counter", x, 0.85, z + 1.3, 3.4, 1.2, 0.8, new BABYLON.Color3(0.34, 0.22, 0.13));
+    makeInteriorProp("interior-table", x - 1.8, 0.65, z - 1.3, 1.5, 0.18, 1.1, new BABYLON.Color3(0.56, 0.37, 0.20));
+    makeInteriorProp("interior-seat", x - 1.8, 0.35, z - 2.15, 0.8, 0.45, 0.45, new BABYLON.Color3(0.25, 0.30, 0.35));
+    player.position.set(x, 0.9, z - 2.7);
+    interactButton.style.display = "none";
+    exitInteriorButton.style.display = "block";
+    status.textContent = "Dalam " + action.name + " · Tekan KELUAR untuk kembali.";
+  }
+
+  function leaveBuilding() {
+    if (!currentInterior) return;
+    const action = currentInterior;
+    clearInterior();
+    action.visuals.forEach(mesh => { mesh.isVisible = true; });
+    player.position.set(action.x, 0.9, action.z - action.radius - 1.2);
+    currentInterior = null;
+    exitInteriorButton.style.display = "none";
+    status.textContent = "Kembali ke luar bangunan.";
+  }
+  exitInteriorButton.addEventListener("click", leaveBuilding);
+
   interactButton.addEventListener("click", () => {
     if (nearbyNpc) {
       status.textContent = nearbyNpc.name + ": Hai! Selamat datang di food bazaar. Nak makan atau borak?";
@@ -306,10 +369,11 @@
     if (!nearbyAction) return;
     const messages = {
       food: "Food bazaar: pilih gerai untuk membeli makanan atau berbual dengan peniaga.",
-      public: nearbyAction.name + ": Bangunan ini menggunakan sistem interaksi umum. Aktiviti khusus akan ditambah kemudian.",
+      public: nearbyAction.name + ": ruang dalaman sedang dibuka.",
       kitchen: "Dapur: syif memasak akan bermula di sini.",
       boss: "Bilik bos: sesi temu duga dan pilihan jawapan akan bermula di sini."
     };
+    if (nearbyAction.type !== "food") { enterBuilding(nearbyAction); return; }
     status.textContent = messages[nearbyAction.type] || messages.public;
   });
 
@@ -526,25 +590,27 @@
       z /= Math.max(1, length);
       const nextX = player.position.x + x * speed;
       const nextZ = player.position.z + z * speed;
-      if (!collidesWithBuilding(nextX, player.position.z)) player.position.x = nextX;
-      if (!collidesWithBuilding(player.position.x, nextZ)) player.position.z = nextZ;
+      if (currentInterior || !collidesWithBuilding(nextX, player.position.z)) player.position.x = nextX;
+      if (currentInterior || !collidesWithBuilding(player.position.x, nextZ)) player.position.z = nextZ;
       player.rotation.y = Math.atan2(x, z);
     }
     const movementZone = zones[currentZoneName.toLowerCase()];
-    player.position.x = BABYLON.Scalar.Clamp(player.position.x, movementZone.x - 24, movementZone.x + 24);
-    player.position.z = BABYLON.Scalar.Clamp(player.position.z, movementZone.z - 24, movementZone.z + 24);
+    if (!currentInterior) {
+      player.position.x = BABYLON.Scalar.Clamp(player.position.x, movementZone.x - 24, movementZone.x + 24);
+      player.position.z = BABYLON.Scalar.Clamp(player.position.z, movementZone.z - 24, movementZone.z + 24);
+    }
     camera.target.copyFrom(player.position);
     camera.target.y += 0.5;
-    nearbyNpc = npcs.find(npc =>
+    nearbyNpc = currentInterior ? null : npcs.find(npc =>
       Math.hypot(player.position.x - npc.x, player.position.z - npc.z) < 3.2
     ) || null;
-    nearbyAction = buildingActions.find(item =>
+    nearbyAction = currentInterior ? null : buildingActions.find(item =>
       Math.hypot(player.position.x - item.x, player.position.z - item.z) < item.radius
     ) || null;
     interactButton.style.display = nearbyNpc || nearbyAction ? "block" : "none";
     interactButton.textContent = nearbyNpc ? "BORAK DENGAN NPC" :
       nearbyAction && nearbyAction.type === "food" ? "PILIH GERAI" : "MASUK / INTERAKSI";
-    const availablePortals = portals[currentZoneName] || [];
+    const availablePortals = currentInterior ? [] : (portals[currentZoneName] || []);
     const activeZone = zones[currentZoneName.toLowerCase()];
     nearbyPortal = availablePortals.find(portal =>
       Math.hypot(
@@ -557,7 +623,7 @@
       enterButton.classList.toggle("visible", !!nearbyPortal);
       enterButton.setAttribute("aria-hidden", nearbyPortal ? "false" : "true");
     }
-    status.textContent = "Kawasan: " + currentZoneName + " · Dunia bersambung";
+    if (!currentInterior) status.textContent = "Kawasan: " + currentZoneName + " · Dunia bersambung";
     drawMiniMap();
     scene.render();
   });
