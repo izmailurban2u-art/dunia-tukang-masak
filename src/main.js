@@ -42,10 +42,42 @@
   const light = new BABYLON.HemisphericLight("sun", new BABYLON.Vector3(0, 1, 0), scene);
   light.intensity = 0.9;
 
-  const ground = BABYLON.MeshBuilder.CreateGround("ground", { width: 50, height: 50 }, scene);
+  const ground = BABYLON.MeshBuilder.CreateGround("world-ground", { width: 170, height: 170 }, scene);
   const grass = new BABYLON.StandardMaterial("grass", scene);
   grass.diffuseColor = new BABYLON.Color3(0.28, 0.52, 0.25);
   ground.material = grass;
+  const zones = {
+    kota: { name: "KOTA", x: 0, z: 0 },
+    pasar: { name: "PASAR", x: 58, z: 0 },
+    kampung: { name: "KAMPUNG", x: 0, z: -58 },
+    ladang: { name: "LADANG", x: 0, z: 58 },
+    pelabuhan: { name: "PELABUHAN", x: -58, z: 0 }
+  };
+  const zoneColors = [
+    new BABYLON.Color3(0.34, 0.56, 0.29),
+    new BABYLON.Color3(0.43, 0.56, 0.30),
+    new BABYLON.Color3(0.38, 0.59, 0.34),
+    new BABYLON.Color3(0.48, 0.57, 0.29),
+    new BABYLON.Color3(0.34, 0.53, 0.38)
+  ];
+  Object.values(zones).forEach((zone, i) => {
+    const land = BABYLON.MeshBuilder.CreateGround("zone-" + zone.name, { width: 50, height: 50 }, scene);
+    land.position.set(zone.x, 0.025 + i * 0.001, zone.z);
+    const mat = new BABYLON.StandardMaterial("zone-mat-" + i, scene);
+    mat.diffuseColor = zoneColors[i];
+    land.material = mat;
+  });
+  function makeRoad(name, x, z, width, height) {
+    const road = BABYLON.MeshBuilder.CreateGround(name, { width, height }, scene);
+    road.position.set(x, 0.06, z);
+    const mat = new BABYLON.StandardMaterial(name + "-mat", scene);
+    mat.diffuseColor = new BABYLON.Color3(0.30, 0.30, 0.29);
+    road.material = mat;
+  }
+  makeRoad("road-to-market", 29, 0, 12, 10);
+  makeRoad("road-to-port", -29, 0, 12, 10);
+  makeRoad("road-to-village", 0, -29, 10, 12);
+  makeRoad("road-to-farm", 0, 29, 10, 12);
 
   const player = BABYLON.MeshBuilder.CreateBox("player", { width: 0.8, height: 1.8, depth: 0.6 }, scene);
   player.position.y = 0.9;
@@ -81,9 +113,25 @@
     plane.material = textMat;
   }
 
-  makeBuilding("market", -7, -7, new BABYLON.Color3(0.25, 0.42, 0.72), "PASAR");
+  makeBuilding("city-hall", -7, -7, new BABYLON.Color3(0.42, 0.42, 0.48), "KOTA");
   makeBuilding("warung", 7, -7, new BABYLON.Color3(0.65, 0.25, 0.16), "WARUNG");
-  makeBuilding("work", 0, 9, new BABYLON.Color3(0.42, 0.38, 0.3), "TEMPAT KERJA");
+  makeBuilding("work", 0, 9, new BABYLON.Color3(0.42, 0.38, 0.3), "KERJA");
+  makeBuilding("market-hall", 58, -5, new BABYLON.Color3(0.25, 0.42, 0.72), "PASAR");
+  makeBuilding("village-house", -5, -58, new BABYLON.Color3(0.62, 0.42, 0.22), "KAMPUNG");
+  makeBuilding("farm-shed", 5, 58, new BABYLON.Color3(0.42, 0.55, 0.24), "LADANG");
+  makeBuilding("port-store", -58, 5, new BABYLON.Color3(0.25, 0.48, 0.58), "PELABUHAN");
+  const zoneNav = document.getElementById("zone-nav");
+  let currentZoneName = "KOTA";
+  const zoneButtons = zoneNav ? zoneNav.querySelectorAll("[data-zone]") : [];
+  zoneButtons.forEach(button => {
+    button.addEventListener("click", () => {
+      const destination = zones[button.dataset.zone];
+      if (!destination) return;
+      player.position.x = destination.x;
+      player.position.z = destination.z;
+      currentZoneName = destination.name;
+    });
+  });
 
   const keys = Object.create(null);
   const joystickAxis = { x: 0, y: 0 };
@@ -144,11 +192,11 @@
       player.position.z += z * speed;
       player.rotation.y = Math.atan2(x, z);
     }
-    player.position.x = BABYLON.Scalar.Clamp(player.position.x, -22, 22);
-    player.position.z = BABYLON.Scalar.Clamp(player.position.z, -22, 22);
+    player.position.x = BABYLON.Scalar.Clamp(player.position.x, -82, 82);
+    player.position.z = BABYLON.Scalar.Clamp(player.position.z, -82, 82);
     camera.target.copyFrom(player.position);
     camera.target.y += 0.5;
-    status.textContent = "Watak: " + player.position.x.toFixed(1) + ", " + player.position.z.toFixed(1);
+    status.textContent = "Kawasan: " + currentZoneName + " · Dunia bersambung";
     scene.render();
   });
 
