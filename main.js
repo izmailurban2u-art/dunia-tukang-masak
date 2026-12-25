@@ -29,15 +29,14 @@
   scene.clearColor = new BABYLON.Color4(0.55, 0.76, 0.91, 1);
 
   const camera = new BABYLON.ArcRotateCamera(
-    "camera", -Math.PI / 2, 1.12, 11,
+    "camera", -Math.PI / 2, 1.18, 32,
     new BABYLON.Vector3(0, 1, 0), scene
   );
-  camera.lowerRadiusLimit = 7;
-  camera.upperRadiusLimit = 15;
-  camera.lowerBetaLimit = 0.65;
-  camera.upperBetaLimit = 1.35;
-  camera.attachControl(canvas, true);
-  camera.inputs.removeByType("ArcRotateCameraKeyboardMoveInput");
+  camera.lowerRadiusLimit = 32;
+  camera.upperRadiusLimit = 32;
+  camera.lowerBetaLimit = 1.18;
+  camera.upperBetaLimit = 1.18;
+  camera.inputs.clear();
 
   const light = new BABYLON.HemisphericLight("sun", new BABYLON.Vector3(0, 1, 0), scene);
   light.intensity = 0.9;
@@ -125,16 +124,51 @@
   let nearbyPortal = null;
   const portals = {
     KOTA: [
-      { x: 23, z: 0, label: "ENTER PASAR", target: "pasar", spawn: { x: 76, z: 0 } },
-      { x: 0, z: -23, label: "ENTER KAMPUNG", target: "kampung", spawn: { x: 0, z: -76 } },
-      { x: -23, z: 0, label: "ENTER PELABUHAN", target: "pelabuhan", spawn: { x: -76, z: 0 } },
-      { x: 0, z: 23, label: "ENTER LADANG", target: "ladang", spawn: { x: 0, z: 76 } }
+      { x: 23, z: 0, label: "ENTER PASAR", target: "pasar", spawn: { x: -18, z: 0 } },
+      { x: 0, z: -23, label: "ENTER KAMPUNG", target: "kampung", spawn: { x: 0, z: 18 } },
+      { x: -23, z: 0, label: "ENTER PELABUHAN", target: "pelabuhan", spawn: { x: 18, z: 0 } },
+      { x: 0, z: 23, label: "ENTER LADANG", target: "ladang", spawn: { x: 0, z: -18 } }
     ],
-    PASAR: [{ x: 34, z: 0, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 18, z: 0 } }],
-    KAMPUNG: [{ x: 0, z: -34, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 0, z: -18 } }],
-    LADANG: [{ x: 0, z: 34, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 0, z: 18 } }],
-    PELABUHAN: [{ x: -34, z: 0, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: -18, z: 0 } }]
+    PASAR: [{ x: -23, z: 0, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 18, z: 0 } }],
+    KAMPUNG: [{ x: 0, z: 23, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 0, z: -18 } }],
+    LADANG: [{ x: 0, z: -23, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 0, z: 18 } }],
+    PELABUHAN: [{ x: 23, z: 0, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: -18, z: 0 } }]
   };
+
+  function makePortalMarker(zoneName, portal, index) {
+    const center = zones[zoneName.toLowerCase()];
+    const px = center.x + portal.x;
+    const pz = center.z + portal.z;
+    const beacon = BABYLON.MeshBuilder.CreateCylinder("portal-beacon-" + zoneName + index, {
+      diameterTop: 0.35, diameterBottom: 1.15, height: 1.2, tessellation: 12
+    }, scene);
+    beacon.position.set(px, 0.65, pz);
+    const beaconMat = new BABYLON.StandardMaterial("portal-beacon-mat-" + zoneName + index, scene);
+    beaconMat.diffuseColor = new BABYLON.Color3(1, 0.78, 0.12);
+    beaconMat.emissiveColor = new BABYLON.Color3(0.35, 0.22, 0.02);
+    beacon.material = beaconMat;
+
+    const marker = BABYLON.MeshBuilder.CreatePlane("portal-label-" + zoneName + index, {
+      width: 5.5, height: 1.25
+    }, scene);
+    marker.position.set(px, 2.4, pz);
+    marker.billboardMode = BABYLON.Mesh.BILLBOARDMODE_ALL;
+    const texture = new BABYLON.DynamicTexture("portal-label-texture-" + zoneName + index, {
+      width: 512, height: 128
+    }, scene);
+    texture.hasAlpha = true;
+    texture.drawText("➜ " + portal.target.toUpperCase(), null, 88, "bold 58px Arial", "#ffffff", "#14213ddd", true);
+    const markerMat = new BABYLON.StandardMaterial("portal-label-mat-" + zoneName + index, scene);
+    markerMat.diffuseTexture = texture;
+    markerMat.emissiveColor = new BABYLON.Color3(1, 1, 1);
+    markerMat.backFaceCulling = false;
+    marker.material = markerMat;
+  }
+
+  Object.entries(portals).forEach(([zoneName, entries]) => {
+    entries.forEach((portal, index) => makePortalMarker(zoneName, portal, index));
+  });
+
   if (enterButton) {
     enterButton.addEventListener("click", () => {
       if (!nearbyPortal) return;
@@ -213,8 +247,12 @@
     camera.target.copyFrom(player.position);
     camera.target.y += 0.5;
     const availablePortals = portals[currentZoneName] || [];
+    const activeZone = zones[currentZoneName.toLowerCase()];
     nearbyPortal = availablePortals.find(portal =>
-      Math.hypot(player.position.x - portal.x, player.position.z - portal.z) < 4.5
+      Math.hypot(
+        player.position.x - (activeZone.x + portal.x),
+        player.position.z - (activeZone.z + portal.z)
+      ) < 4.5
     ) || null;
     if (enterButton) {
       enterButton.textContent = nearbyPortal ? nearbyPortal.label : "ENTER";
