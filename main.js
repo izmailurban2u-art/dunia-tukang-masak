@@ -91,19 +91,21 @@
   headMat.diffuseColor = new BABYLON.Color3(0.88, 0.68, 0.5);
   head.material = headMat;
 
-  function makeBuilding(name, x, z, color, label) {
-    const building = BABYLON.MeshBuilder.CreateBox(name, { width: 4, height: 3, depth: 4 }, scene);
-    building.position.set(x, 1.5, z);
+  const buildingColliders = [];
+  function makeBuilding(name, x, z, color, label, width = 4, height = 3, depth = 4) {
+    const building = BABYLON.MeshBuilder.CreateBox(name, { width, height, depth }, scene);
+    building.position.set(x, height / 2, z);
+    buildingColliders.push({ x, z, halfWidth: width / 2 + 0.55, halfDepth: depth / 2 + 0.55 });
     const material = new BABYLON.StandardMaterial(name + "Mat", scene);
     material.diffuseColor = color;
     building.material = material;
     const sign = BABYLON.MeshBuilder.CreateBox(name + "Sign", { width: 2.8, height: 0.55, depth: 0.12 }, scene);
-    sign.position.set(x, 2.25, z - 2.06);
+    sign.position.set(x, height * 0.78, z - depth / 2 - 0.06);
     const signMat = new BABYLON.StandardMaterial(name + "SignMat", scene);
     signMat.diffuseColor = new BABYLON.Color3(0.98, 0.82, 0.22);
     sign.material = signMat;
     const plane = BABYLON.MeshBuilder.CreatePlane(name + "Text", { width: 2.5, height: 0.4 }, scene);
-    plane.position.set(x, 2.25, z - 2.14);
+    plane.position.set(x, height * 0.78, z - depth / 2 - 0.14);
     const texture = new BABYLON.DynamicTexture(name + "Texture", { width: 512, height: 128 }, scene);
     texture.drawText(label, null, 88, "bold 64px Arial", "#202020", "transparent", true);
     const textMat = new BABYLON.StandardMaterial(name + "TextMat", scene);
@@ -112,27 +114,35 @@
     plane.material = textMat;
   }
 
-  makeBuilding("city-hall", -7, -7, new BABYLON.Color3(0.42, 0.42, 0.48), "KOTA");
-  makeBuilding("warung", 7, -7, new BABYLON.Color3(0.65, 0.25, 0.16), "WARUNG");
-  makeBuilding("work", 0, 9, new BABYLON.Color3(0.42, 0.38, 0.3), "KERJA");
-  makeBuilding("market-hall", 58, -5, new BABYLON.Color3(0.25, 0.42, 0.72), "PASAR");
-  makeBuilding("village-house", -5, -58, new BABYLON.Color3(0.62, 0.42, 0.22), "KAMPUNG");
-  makeBuilding("farm-shed", 5, 58, new BABYLON.Color3(0.42, 0.55, 0.24), "LADANG");
-  makeBuilding("port-store", -58, 5, new BABYLON.Color3(0.25, 0.48, 0.58), "PELABUHAN");
+  // Kota: blok bangunan tinggi dan deretan rumah kedai.
+  makeBuilding("city-hall", -10, -10, new BABYLON.Color3(0.38, 0.40, 0.48), "KOTA", 6, 10, 6);
+  makeBuilding("city-tower-east", 10, -10, new BABYLON.Color3(0.48, 0.50, 0.57), "MENARA", 6, 14, 6);
+  makeBuilding("city-tower-west", -10, 10, new BABYLON.Color3(0.42, 0.45, 0.52), "PEJABAT", 6, 8, 6);
+  makeBuilding("city-shop-1", 8, 8, new BABYLON.Color3(0.65, 0.25, 0.16), "KEDAI", 5, 4, 5);
+  makeBuilding("city-shop-2", 15, 8, new BABYLON.Color3(0.68, 0.48, 0.20), "WARUNG", 5, 4, 5);
+  makeBuilding("city-shop-3", 8, 15, new BABYLON.Color3(0.25, 0.42, 0.62), "KAFE", 5, 4, 5);
+
+  // Setiap kawasan diberi mercu tanda dan warna suasana tersendiri.
+  makeBuilding("market-hall", 58, -7, new BABYLON.Color3(0.25, 0.42, 0.72), "PASAR", 8, 4, 6);
+  makeBuilding("market-stall", 65, 8, new BABYLON.Color3(0.72, 0.42, 0.18), "GERAI", 5, 3, 5);
+  makeBuilding("village-house", -5, -58, new BABYLON.Color3(0.62, 0.42, 0.22), "RUMAH", 5, 3, 5);
+  makeBuilding("village-house-2", 8, -65, new BABYLON.Color3(0.58, 0.36, 0.20), "KAMPUNG", 5, 3, 5);
+  makeBuilding("farm-shed", 5, 58, new BABYLON.Color3(0.42, 0.55, 0.24), "LADANG", 7, 3, 6);
+  makeBuilding("port-store", -58, 5, new BABYLON.Color3(0.25, 0.48, 0.58), "GUDANG", 7, 4, 6);
   const enterButton = document.getElementById("enter-map");
   let currentZoneName = "KOTA";
   let nearbyPortal = null;
   const portals = {
     KOTA: [
-      { x: 23, z: 0, label: "ENTER PASAR", target: "pasar", spawn: { x: -18, z: 0 } },
-      { x: 0, z: -23, label: "ENTER KAMPUNG", target: "kampung", spawn: { x: 0, z: 18 } },
-      { x: -23, z: 0, label: "ENTER PELABUHAN", target: "pelabuhan", spawn: { x: 18, z: 0 } },
-      { x: 0, z: 23, label: "ENTER LADANG", target: "ladang", spawn: { x: 0, z: -18 } }
+      { x: 24, z: 0, label: "ENTER PASAR", target: "pasar", spawn: { x: -18, z: 0 } },
+      { x: 0, z: -24, label: "ENTER KAMPUNG", target: "kampung", spawn: { x: 0, z: 18 } },
+      { x: -24, z: 0, label: "ENTER PELABUHAN", target: "pelabuhan", spawn: { x: 18, z: 0 } },
+      { x: 0, z: 24, label: "ENTER LADANG", target: "ladang", spawn: { x: 0, z: -18 } }
     ],
-    PASAR: [{ x: -23, z: 0, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 18, z: 0 } }],
-    KAMPUNG: [{ x: 0, z: 23, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 0, z: -18 } }],
-    LADANG: [{ x: 0, z: -23, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 0, z: 18 } }],
-    PELABUHAN: [{ x: 23, z: 0, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: -18, z: 0 } }]
+    PASAR: [{ x: -24, z: 0, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 18, z: 0 } }],
+    KAMPUNG: [{ x: 0, z: 24, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 0, z: -18 } }],
+    LADANG: [{ x: 0, z: -24, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 0, z: 18 } }],
+    PELABUHAN: [{ x: 24, z: 0, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: -18, z: 0 } }]
   };
 
   function makePortalMarker(zoneName, portal, index) {
@@ -262,6 +272,62 @@
   window.addEventListener("keydown", e => { keys[e.key.toLowerCase()] = true; });
   window.addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
 
+  // Mini map ringkas di penjuru kanan atas.
+  const miniMap = document.createElement("canvas");
+  miniMap.width = 180;
+  miniMap.height = 132;
+  miniMap.setAttribute("aria-label", "Mini map kawasan");
+  Object.assign(miniMap.style, {
+    position: "fixed", top: "12px", right: "12px", width: "120px", height: "88px",
+    zIndex: "12", border: "2px solid rgba(255,255,255,.9)", borderRadius: "10px",
+    background: "rgba(18,28,24,.82)", boxShadow: "0 2px 10px #0009",
+    pointerEvents: "none"
+  });
+  document.getElementById("game-shell").appendChild(miniMap);
+  const mapCtx = miniMap.getContext("2d");
+  const mapPoints = [
+    { key: "kota", label: "KOTA", x: 90, y: 66 },
+    { key: "pasar", label: "PASAR", x: 150, y: 66 },
+    { key: "kampung", label: "KAMPUNG", x: 90, y: 12 },
+    { key: "ladang", label: "LADANG", x: 90, y: 120 },
+    { key: "pelabuhan", label: "PORT", x: 30, y: 66 }
+  ];
+  function drawMiniMap() {
+    mapCtx.clearRect(0, 0, miniMap.width, miniMap.height);
+    mapCtx.strokeStyle = "#d7d7d7";
+    mapCtx.lineWidth = 5;
+    mapCtx.beginPath();
+    mapCtx.moveTo(90, 66); mapCtx.lineTo(150, 66);
+    mapCtx.moveTo(90, 66); mapCtx.lineTo(90, 12);
+    mapCtx.moveTo(90, 66); mapCtx.lineTo(90, 120);
+    mapCtx.moveTo(90, 66); mapCtx.lineTo(30, 66);
+    mapCtx.stroke();
+    mapPoints.forEach(point => {
+      mapCtx.fillStyle = point.key === currentZoneName.toLowerCase() ? "#ffd43b" : "#4f8b62";
+      mapCtx.beginPath(); mapCtx.arc(point.x, point.y, 7, 0, Math.PI * 2); mapCtx.fill();
+      mapCtx.fillStyle = "#fff";
+      mapCtx.font = "bold 10px Arial";
+      mapCtx.textAlign = "center";
+      mapCtx.fillText(point.label, point.x, point.y - 10);
+    });
+    const active = zones[currentZoneName.toLowerCase()];
+    const localX = Math.max(-24, Math.min(24, player.position.x - active.x));
+    const localZ = Math.max(-24, Math.min(24, player.position.z - active.z));
+    const markerX = 90 + localX * 1.05;
+    const markerY = 66 + localZ * 1.05;
+    mapCtx.fillStyle = "#ff3030";
+    mapCtx.strokeStyle = "#fff";
+    mapCtx.lineWidth = 2;
+    mapCtx.beginPath(); mapCtx.arc(markerX, markerY, 5, 0, Math.PI * 2);
+    mapCtx.fill(); mapCtx.stroke();
+  }
+
+  function collidesWithBuilding(x, z) {
+    return buildingColliders.some(item =>
+      Math.abs(x - item.x) < item.halfWidth && Math.abs(z - item.z) < item.halfDepth
+    );
+  }
+
   const speed = 0.12;
   engine.runRenderLoop(() => {
     let x = joystickAxis.x;
@@ -274,8 +340,10 @@
       const length = Math.hypot(x, z);
       x /= Math.max(1, length);
       z /= Math.max(1, length);
-      player.position.x += x * speed;
-      player.position.z += z * speed;
+      const nextX = player.position.x + x * speed;
+      const nextZ = player.position.z + z * speed;
+      if (!collidesWithBuilding(nextX, player.position.z)) player.position.x = nextX;
+      if (!collidesWithBuilding(player.position.x, nextZ)) player.position.z = nextZ;
       player.rotation.y = Math.atan2(x, z);
     }
     player.position.x = BABYLON.Scalar.Clamp(player.position.x, -82, 82);
@@ -296,6 +364,7 @@
       enterButton.setAttribute("aria-hidden", nearbyPortal ? "false" : "true");
     }
     status.textContent = "Kawasan: " + currentZoneName + " · Dunia bersambung";
+    drawMiniMap();
     scene.render();
   });
 
