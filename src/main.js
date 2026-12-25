@@ -595,7 +595,10 @@
       player.rotation.y = Math.atan2(x, z);
     }
     const movementZone = zones[currentZoneName.toLowerCase()];
-    if (!currentInterior) {
+    if (currentInterior) {
+      player.position.x = BABYLON.Scalar.Clamp(player.position.x, currentInterior.x - 3.35, currentInterior.x + 3.35);
+      player.position.z = BABYLON.Scalar.Clamp(player.position.z, currentInterior.z - 3.0, currentInterior.z + 2.7);
+    } else {
       player.position.x = BABYLON.Scalar.Clamp(player.position.x, movementZone.x - 24, movementZone.x + 24);
       player.position.z = BABYLON.Scalar.Clamp(player.position.z, movementZone.z - 24, movementZone.z + 24);
     }
