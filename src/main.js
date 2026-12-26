@@ -263,8 +263,8 @@
     const trunk=BABYLON.MeshBuilder.CreateCylinder(name+"-trunk",{height:5.5*scale,diameterTop:0.25*scale,diameterBottom:0.45*scale,tessellation:7},scene);trunk.position.set(x,2.75*scale,z);const tm=new BABYLON.StandardMaterial(name+"-trunk-mat",scene);tm.diffuseColor=new BABYLON.Color3(0.43,0.29,0.16);trunk.material=tm;
     for(let i=0;i<7;i++){const frond=BABYLON.MeshBuilder.CreateSphere(name+"-frond-"+i,{diameter:3.4*scale,segments:5},scene);frond.scaling.set(1.3,0.1,0.28);const a=i*Math.PI*2/7;frond.position.set(x+Math.cos(a)*1.2*scale,5.25*scale,z+Math.sin(a)*1.2*scale);frond.rotation.y=-a;const fm=new BABYLON.StandardMaterial(name+"-frond-mat-"+i,scene);fm.diffuseColor=new BABYLON.Color3(0.13,0.39,0.16);frond.material=fm;}
   }
-  [[-18,47],[-12,47],[-6,47],[8,47],[14,47],[20,47],[-18,70],[-12,70],[-6,70],[8,70],[14,70],[20,70]].forEach((p,i)=>makeBananaPlant("pisang-"+i,p[0],p[1],0.8));
-  [[-22,56],[24,56],[-22,76],[24,76]].forEach((p,i)=>makeCoconutPalm("kelapa-"+i,p[0],p[1],0.82));
+  [[-38,48],[-32,48],[-26,48],[28,48],[34,48],[40,48],[-38,72],[-32,72],[-26,72],[28,72],[34,72],[40,72]].forEach((p,i)=>makeBananaPlant("pisang-"+i,p[0],p[1],0.8));
+  [[-44,58],[45,58],[-44,78],[45,78]].forEach((p,i)=>makeCoconutPalm("kelapa-"+i,p[0],p[1],0.82));
 
   // HUTAN SIMPANAN: sengaja belum diteroka untuk pengembangan masa depan.
   [[-82,-76],[-68,-78],[-52,-80],[-35,-76],[-82,-58],[-68,-58],[-48,-58],[-82,-38],[-68,-35],[-48,-39],[-35,-54],[-80,-18],[-66,-16],[-48,-20],[-82,4],[-68,10],[-48,18],[-82,30],[-68,35],[-48,42],[-80,62],[-62,70]].forEach((p,i)=>makeTree("hutan-simpan-"+i,p[0],p[1],1.05+(i%3)*0.12));
