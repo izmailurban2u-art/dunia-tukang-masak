@@ -639,8 +639,23 @@
     lastTapTime = now;
     const pick = scene.pick(event.clientX, event.clientY);
     if (!pick || !pick.hit || !pick.pickedPoint) return;
-    const point = pick.pickedPoint;
+    const pickedMesh = pick.pickedMesh;
+    const tappedBuilding = buildingActions.find(item => item.mesh === pickedMesh);
+    const tappedNpc = npcs.find(item => item.mesh === pickedMesh);
     const center = zones[currentZoneName.toLowerCase()];
+    if (tappedBuilding) {
+      moveTarget = new BABYLON.Vector3(tappedBuilding.exitX, 0.9, tappedBuilding.exitZ);
+      return;
+    }
+    if (tappedNpc) {
+      const dx = player.position.x - tappedNpc.x;
+      const dz = player.position.z - tappedNpc.z;
+      const length = Math.max(0.1, Math.hypot(dx, dz));
+      moveTarget = new BABYLON.Vector3(tappedNpc.x + dx / length * 1.8, 0.9,
+        tappedNpc.z + dz / length * 1.8);
+      return;
+    }
+    const point = pick.pickedPoint;
     moveTarget = new BABYLON.Vector3(
       BABYLON.Scalar.Clamp(point.x, center.x - 23, center.x + 23),
       0.9,
