@@ -300,11 +300,12 @@
   function makeBananaPlant(name, x, z, scale = 1) {
     const stem = BABYLON.MeshBuilder.CreateCylinder(name+"-stem",{height:2.5*scale,diameterTop:0.22*scale,diameterBottom:0.34*scale,tessellation:7},scene);
     stem.position.set(x,1.25*scale,z);
+    buildingColliders.push({ x, z, halfWidth: 0.58 * scale, halfDepth: 0.58 * scale });
     const sm = new BABYLON.StandardMaterial(name+"-stem-mat",scene); sm.diffuseColor=new BABYLON.Color3(0.36,0.48,0.20); stem.material=sm;
     for(let i=0;i<6;i++){const leaf=BABYLON.MeshBuilder.CreateSphere(name+"-leaf-"+i,{diameter:2,segments:5},scene);leaf.scaling.set(1.35,0.12,0.38);const a=i*Math.PI/3;leaf.position.set(x+Math.cos(a)*0.8*scale,2.45*scale,z+Math.sin(a)*0.8*scale);leaf.rotation.y=-a;const m=new BABYLON.StandardMaterial(name+"-leaf-mat-"+i,scene);m.diffuseColor=new BABYLON.Color3(0.18,0.46,0.13);leaf.material=m;}
   }
   function makeCoconutPalm(name,x,z,scale=1){
-    const trunk=BABYLON.MeshBuilder.CreateCylinder(name+"-trunk",{height:5.5*scale,diameterTop:0.25*scale,diameterBottom:0.45*scale,tessellation:7},scene);trunk.position.set(x,2.75*scale,z);const tm=new BABYLON.StandardMaterial(name+"-trunk-mat",scene);tm.diffuseColor=new BABYLON.Color3(0.43,0.29,0.16);trunk.material=tm;
+    const trunk=BABYLON.MeshBuilder.CreateCylinder(name+"-trunk",{height:5.5*scale,diameterTop:0.25*scale,diameterBottom:0.45*scale,tessellation:7},scene);trunk.position.set(x,2.75*scale,z);buildingColliders.push({x,z,halfWidth:0.38*scale,halfDepth:0.38*scale});const tm=new BABYLON.StandardMaterial(name+"-trunk-mat",scene);tm.diffuseColor=new BABYLON.Color3(0.43,0.29,0.16);trunk.material=tm;
     for(let i=0;i<7;i++){const frond=BABYLON.MeshBuilder.CreateSphere(name+"-frond-"+i,{diameter:3.4*scale,segments:5},scene);frond.scaling.set(1.3,0.1,0.28);const a=i*Math.PI*2/7;frond.position.set(x+Math.cos(a)*1.2*scale,5.25*scale,z+Math.sin(a)*1.2*scale);frond.rotation.y=-a;const fm=new BABYLON.StandardMaterial(name+"-frond-mat-"+i,scene);fm.diffuseColor=new BABYLON.Color3(0.13,0.39,0.16);frond.material=fm;}
   }
   [[-38,48],[-32,48],[-26,48],[28,48],[34,48],[40,48],[-38,72],[-32,72],[-26,72],[28,72],[34,72],[40,72]].forEach((p,i)=>makeBananaPlant("pisang-"+i,p[0],p[1],0.8));
