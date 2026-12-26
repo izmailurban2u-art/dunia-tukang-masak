@@ -343,6 +343,10 @@
   function enterBuilding(action) {
     if (!action || action.type === "food") return;
     currentInterior = action;
+    // Asingkan ruang dalaman daripada dunia luar supaya bangunan tidak bertindih dengan map.
+    scene.meshes.forEach(mesh => {
+      if (mesh !== player && mesh !== head) mesh.isVisible = false;
+    });
     action.visuals.forEach(mesh => { mesh.isVisible = false; });
     clearInterior();
     const x = action.x;
@@ -369,6 +373,7 @@
     player.position.set(action.exitX, 0.9, action.exitZ);
     currentInterior = null;
     exitInteriorButton.style.display = "none";
+    applyActiveMap();
     status.textContent = "Kembali ke luar bangunan.";
   }
   exitInteriorButton.addEventListener("click", leaveBuilding);
