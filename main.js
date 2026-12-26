@@ -991,10 +991,34 @@
       return best;
     };
     const startCell = nearestFree(start);
-    const goalCell = nearestFree(target);
-    if (!startCell || !goalCell) return [];
+    if (!startCell) return [];
     const startId = toId(startCell.x, startCell.z);
-    const goalId = toId(goalCell.x, goalCell.z);
+    // Cari sempadan paling hampir yang benar-benar boleh dicapai dari kedudukan avatar.
+    // Ini elak avatar berhenti terus jika sasaran dipisahkan oleh halangan atau kawasan tertutup.
+    const reachable = new Uint8Array(total);
+    const queue = new Int32Array(total);
+    let head = 0, tail = 0, goalId = startId, bestDistance = Infinity;
+    queue[tail++] = startId;
+    reachable[startId] = 1;
+    while (head < tail) {
+      const id = queue[head++];
+      const x = id % cols, z = Math.floor(id / cols);
+      const distance = (worldX(x) - target.x) ** 2 + (worldZ(z) - target.z) ** 2;
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        goalId = id;
+      }
+      for (const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]) {
+        const nx = x + dx, nz = z + dz;
+        if (nx < 0 || nx >= cols || nz < 0 || nz >= rows) continue;
+        const nextId = toId(nx, nz);
+        if (blocked[nextId] || reachable[nextId]) continue;
+        if (dx && dz && (blocked[toId(x + dx, z)] || blocked[toId(x, z + dz)])) continue;
+        reachable[nextId] = 1;
+        queue[tail++] = nextId;
+      }
+    }
+    const goalCell = { x: goalId % cols, z: Math.floor(goalId / cols) };
     if (startId === goalId) return [new BABYLON.Vector3(worldX(goalCell.x), 0.9, worldZ(goalCell.z))];
     const g = new Float32Array(total); g.fill(Infinity); g[startId] = 0;
     const parent = new Int32Array(total); parent.fill(-1);
