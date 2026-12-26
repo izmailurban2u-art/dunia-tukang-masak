@@ -735,7 +735,7 @@
     if (!startCell || !goalCell) return [];
     const startId = toId(startCell.x, startCell.z);
     const goalId = toId(goalCell.x, goalCell.z);
-    if (startId === goalId) return [new BABYLON.Vector3(target.x, 0.9, target.z)];
+    if (startId === goalId) return [new BABYLON.Vector3(worldX(goalCell.x), 0.9, worldZ(goalCell.z))];
     const g = new Float32Array(total); g.fill(Infinity); g[startId] = 0;
     const parent = new Int32Array(total); parent.fill(-1);
     const closed = new Uint8Array(total);
@@ -796,7 +796,7 @@
       points.push(new BABYLON.Vector3(worldX(x), 0.9, worldZ(z)));
     }
     points.reverse();
-    points.push(new BABYLON.Vector3(target.x, 0.9, target.z));
+    // Tamatkan laluan pada petak bebas; jangan paksa avatar masuk ke titik sasaran yang terhalang.
     // Ringkaskan laluan dengan melangkau titik yang masih boleh dicapai terus.
     const clearLine = (a, b) => {
       const distance = Math.hypot(b.x - a.x, b.z - a.z);
