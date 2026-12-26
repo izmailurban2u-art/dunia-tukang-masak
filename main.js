@@ -891,9 +891,9 @@
   // Kawasan utama dibuka sebagai petak boleh jalan; tanah simpanan di luarnya dikunci.
   // Lorong penghubung mengekalkan sambungan jalan antara Kota dan empat kawasan utama.
   const mainWalkZones = ["kota", "kampung", "ladang", "bazar", "hutan"];
-  function isWalkableArea(x, z, group = zones[currentZoneKey].group) {
+  function isWalkableArea(x, z, group = zones[currentZoneKey].group, zoneKey = currentZoneKey) {
     if (group !== "utama") {
-      const zone = zones[currentZoneKey];
+      const zone = zones[zoneKey];
       return x >= zone.x - 24 && x <= zone.x + 24 &&
         z >= zone.z - 24 && z <= zone.z + 24;
     }
@@ -916,7 +916,7 @@
     const maxX = zone.group === "utama" ? 84 : zone.x + 24;
     const minZ = zone.group === "utama" ? -84 : zone.z - 24;
     const maxZ = zone.group === "utama" ? 84 : zone.z + 24;
-    const isFree = (px, pz) => isWalkableArea(px, pz, zone.group) && !collidesWithBuilding(px, pz);
+    const isFree = (px, pz) => isWalkableArea(px, pz, zone.group, zoneKey) && !collidesWithBuilding(px, pz);
     if (isFree(x, z)) return new BABYLON.Vector3(x, 0.9, z);
     const step = 0.75;
     for (let ring = 1; ring <= 16; ring++) {
