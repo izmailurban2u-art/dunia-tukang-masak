@@ -566,6 +566,8 @@
   document.getElementById("game-shell").appendChild(viewPanel);
   let mapViewOpen = false;
   function renderViewPanel() {
+    if (!mapViewOpen) { viewPanel.style.display = "none"; return; }
+    viewPanel.style.display = "block";
     if (mapViewOpen) {
       const mainPlaces=Object.values(zones).filter(zone=>zone.group==="utama").map(zone=>'<div style="padding:8px;margin:4px 0;border-radius:8px;background:'+(zone.name===currentZoneName?'#854d0e':'#263449')+'"><b>'+zone.name+'</b>'+(zone.name===currentZoneName?' · LOKASI ANDA':'')+'</div>').join("");
       const portalPlaces=Object.values(zones).filter(zone=>zone.group==="portal").map(zone=>'<div style="padding:8px;margin:4px 0;border-radius:8px;background:#263449">🌀 '+zone.name+'</div>').join("");
@@ -579,21 +581,13 @@
         '<div style="font-size:11px;color:#cbd5e1;margin:4px 0 10px">Daerah utama bersambung dalam satu dunia. Portal membuka map khas yang berasingan.</div>' +
         places + '<hr style="border-color:#64748b"><b>TEMPAT DI ' + currentZoneName + '</b>' +
         (localPlaces || '<div style="padding:8px">Tiada tempat ditanda di sini.</div>');
-    } else {
-      viewPanel.innerHTML = '<b style="font-size:16px">AKTIVITI</b>' +
-        '<div style="font-size:11px;color:#cbd5e1;margin:4px 0 10px">Aktiviti asas untuk diteroka dalam prototaip.</div>' +
-        '<div style="padding:10px;margin:6px 0;border-radius:9px;background:#263449">🧭 <b>Teroka ' + currentZoneName + '</b><div style="font-size:12px;color:#cbd5e1">Kenali kawasan dan cari lokasi menarik.</div></div>' +
-        '<div style="padding:10px;margin:6px 0;border-radius:9px;background:#263449">🗣️ <b>Berkenalan dengan NPC</b><div style="font-size:12px;color:#cbd5e1">Dekati watak untuk mula berbual.</div></div>' +
-        '<div style="padding:10px;margin:6px 0;border-radius:9px;background:#263449">🏠 <b>Masuk bangunan</b><div style="font-size:12px;color:#cbd5e1">Cari pintu dan cuba interaksi.</div></div>' +
-        '<div style="padding:10px;margin:6px 0;border-radius:9px;background:#263449">🗺️ <b>Dunia utama</b><div style="font-size:12px;color:#cbd5e1">Kota, Kampung, Ladang Pisang & Kelapa, Bazar dan Hutan.</div></div>' +
-        '<div style="padding:10px;margin:6px 0;border-radius:9px;background:#263449">🌀 <b>Map portal</b><div style="font-size:12px;color:#cbd5e1">Air Terjun, Pasar Besar, Pelabuhan Ikan dan Jeti Sungai.</div></div>';
     }
   }
   viewButton.addEventListener("click", () => {
     mapViewOpen = !mapViewOpen;
     viewButton.textContent = mapViewOpen ? "✕" : "👁️";
     renderViewPanel();
-    viewPanel.style.display = "block";
+    viewPanel.style.display = mapViewOpen ? "block" : "none";
   });
   renderViewPanel();
 
