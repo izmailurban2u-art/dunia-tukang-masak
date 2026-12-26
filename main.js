@@ -25,6 +25,12 @@
     console.error("Babylon engine error:", error);
     return;
   }
+  let statusNoticeUntil = 0;
+  function showTemporaryStatus(message, duration = 5000) {
+    status.textContent = message;
+    statusNoticeUntil = Date.now() + duration;
+  }
+
   const scene = new BABYLON.Scene(engine);
   scene.clearColor = new BABYLON.Color4(0.55, 0.76, 0.91, 1);
 
@@ -413,13 +419,13 @@
     currentInterior = null;
     exitInteriorButton.style.display = "none";
     applyActiveMap();
-    status.textContent = "Kembali ke luar bangunan.";
+    showTemporaryStatus("Kembali ke luar bangunan.", 3000);
   }
   exitInteriorButton.addEventListener("click", leaveBuilding);
 
   interactButton.addEventListener("click", () => {
     if (nearbyNpc) {
-      status.textContent = nearbyNpc.name + ": " + (nearbyNpc.dialogue || "Hai! Selamat datang di bazar.");
+      showTemporaryStatus(nearbyNpc.name + ": " + (nearbyNpc.dialogue || "Hai! Selamat datang di bazar."));
       return;
     }
     if (!nearbyAction) return;
@@ -430,7 +436,7 @@
       boss: "Bilik bos: sesi temu duga dan pilihan jawapan akan bermula di sini."
     };
     if (nearbyAction.type !== "food") { enterBuilding(nearbyAction); return; }
-    status.textContent = messages[nearbyAction.type] || messages.public;
+    showTemporaryStatus(messages[nearbyAction.type] || messages.public);
   });
 
   const enterButton = document.getElementById("enter-map");
@@ -1051,7 +1057,10 @@
     if (keys.s || keys.arrowdown) z += 1;
     if (keys.a || keys.arrowleft) x -= 1;
     if (keys.d || keys.arrowright) x += 1;
-    if (moveTarget && movePath.length) {
+    x += joystickAxis.x;
+    z += joystickAxis.y;
+    const manualInput = Math.abs(x) > 0.12 || Math.abs(z) > 0.12;
+    if (!manualInput && moveTarget && movePath.length) {
       const waypoint = movePath[0];
       const dx = waypoint.x - player.position.x;
       const dz = waypoint.z - player.position.z;
@@ -1061,7 +1070,7 @@
         if (!movePath.length) moveTarget = null;
       } else { x = dx / distance; z = dz / distance; }
     }
-    if (keys.w || keys.arrowup || keys.s || keys.arrowdown || keys.a || keys.arrowleft || keys.d || keys.arrowright) {
+    if (manualInput) {
       movePath = [];
       moveTarget = null;
     }
@@ -1111,7 +1120,7 @@
       enterButton.classList.toggle("visible", !!nearbyPortal);
       enterButton.setAttribute("aria-hidden", nearbyPortal ? "false" : "true");
     }
-    if (!currentInterior) status.textContent = "MAP: " + currentZoneName + " · Kawasan berasingan";
+    if (!currentInterior && Date.now() >= statusNoticeUntil) status.textContent = "MAP: " + currentZoneName + " · Kawasan berasingan";
     scene.render();
   });
 
