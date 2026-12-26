@@ -317,17 +317,22 @@
 
   // NPC asas untuk dicapai melalui sistem interaksi umum.
   const npcs = [];
-  function makeNpc(name, x, z, color) {
+  function makeNpc(name, x, z, color, dialogue) {
     const body = BABYLON.MeshBuilder.CreateCapsule(name, { height: 1.65, radius: 0.34 }, scene);
     body.position.set(x, 0.83, z);
     const mat = new BABYLON.StandardMaterial(name + "-mat", scene);
     mat.diffuseColor = color;
     body.material = mat;
-    npcs.push({ name, x, z, mesh: body });
+    // NPC juga menjadi halangan kecil supaya avatar tidak menembusi orang.
+    buildingColliders.push({ x, z, halfWidth: 0.68, halfDepth: 0.68 });
+    npcs.push({ name, x, z, mesh: body, dialogue });
   }
-  makeNpc("npc-peniaga-burger", 51, 9, new BABYLON.Color3(0.92,0.72,0.42));
-  makeNpc("npc-pelanggan", 60, 18, new BABYLON.Color3(0.28,0.62,0.82));
-  makeNpc("npc-peniaga-minuman", 72, 9, new BABYLON.Color3(0.82,0.34,0.28));
+  makeNpc("Peniaga Burger", 51, 9, new BABYLON.Color3(0.92,0.72,0.42),
+    "Selamat datang! Burger panas baru siap. Singgah kalau lapar.");
+  makeNpc("Pelanggan", 60, 18, new BABYLON.Color3(0.28,0.62,0.82),
+    "Aku tengah cari tempat makan. Gerai mana paling sedap dekat sini?");
+  makeNpc("Peniaga Minuman", 72, 9, new BABYLON.Color3(0.82,0.34,0.28),
+    "Air sejuk ada! Lepas berjalan jauh, rehat dulu di gerai kami.");
 
   const interactButton = document.createElement("button");
   interactButton.id = "interact-button";
@@ -414,7 +419,7 @@
 
   interactButton.addEventListener("click", () => {
     if (nearbyNpc) {
-      status.textContent = nearbyNpc.name + ": Hai! Selamat datang di food bazaar. Nak makan atau borak?";
+      status.textContent = nearbyNpc.name + ": " + (nearbyNpc.dialogue || "Hai! Selamat datang di bazar.");
       return;
     }
     if (!nearbyAction) return;
@@ -466,6 +471,133 @@
     PELABUHANIKAN: [{ x: 24, z: 0, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 0, z: 18 } }],
     JETISUNGAI: [{ x: 0, z: 24, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 0, z: 18 } }]
   };
+
+  // Peta navigasi ringkas: laluan kawasan utama dan pintu ke map portal.
+  let mapViewOpen = false;
+  const mapButton = document.createElement("button");
+  mapButton.type = "button";
+  mapButton.textContent = "PETA";
+  mapButton.setAttribute("aria-label", "Buka peta dan arah perjalanan");
+  Object.assign(mapButton.style, {
+    position: "fixed", top: "58px", right: "70px", zIndex: "40",
+    border: "2px solid #fff", borderRadius: "18px", minWidth: "54px", height: "48px",
+    padding: "0 10px", background: "#14532d", color: "#fff",
+    fontSize: "13px", fontWeight: "900", boxShadow: "0 2px 8px #0008"
+  });
+  document.getElementById("game-shell").appendChild(mapButton);
+
+  const mapPanel = document.createElement("section");
+  mapPanel.setAttribute("aria-label", "Peta navigasi");
+  Object.assign(mapPanel.style, {
+    position: "fixed", top: "114px", right: "14px", zIndex: "45",
+    width: "min(320px, calc(100vw - 28px))", maxHeight: "68vh",
+    overflowY: "auto", display: "none", padding: "14px",
+    border: "1px solid #ffffff55", borderRadius: "16px",
+    background: "rgba(15,23,42,.96)", color: "#fff",
+    boxShadow: "0 8px 28px #0009", backdropFilter: "blur(8px)"
+  });
+  document.getElementById("game-shell").appendChild(mapPanel);
+
+  function updateMapPanel() {
+    mapPanel.textContent = "";
+    const heading = document.createElement("div");
+    heading.textContent = "PETA & ARAH";
+    Object.assign(heading.style, { fontWeight: "900", fontSize: "16px", marginBottom: "5px" });
+    mapPanel.appendChild(heading);
+    const current = document.createElement("div");
+    current.textContent = "Lokasi sekarang: " + currentZoneName;
+    Object.assign(current.style, { fontSize: "12px", color: "#cbd5e1", marginBottom: "12px" });
+    mapPanel.appendChild(current);
+
+    const addSection = label => {
+      const title = document.createElement("div");
+      title.textContent = label;
+      Object.assign(title.style, { fontSize: "11px", fontWeight: "900", color: "#fbbf24", margin: "10px 0 7px" });
+      mapPanel.appendChild(title);
+    };
+    const addRoute = (label, detail, action, disabled = false) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.disabled = disabled;
+      const name = document.createElement("div");
+      name.textContent = label;
+      name.style.fontWeight = "800";
+      const sub = document.createElement("div");
+      sub.textContent = detail;
+      Object.assign(sub.style, { fontSize: "11px", opacity: ".78", marginTop: "2px" });
+      button.append(name, sub);
+      Object.assign(button.style, {
+        display: "block", width: "100%", textAlign: "left", marginBottom: "6px",
+        padding: "9px 11px", border: "1px solid #ffffff35", borderRadius: "10px",
+        background: disabled ? "#475569" : "#1e3a5f", color: "#fff",
+        opacity: disabled ? ".7" : "1", font: "inherit"
+      });
+      if (!disabled) button.addEventListener("click", action);
+      mapPanel.appendChild(button);
+    };
+
+    if (zones[currentZoneKey].group === "utama") {
+      addSection("KAWASAN MAP UTAMA");
+      ["kota", "kampung", "ladang", "bazar", "hutan"].forEach(key => {
+        const zone = zones[key];
+        addRoute(zone.name, key === currentZoneKey ? "Lokasi sekarang" : "Jejak laluan di dunia utama",
+          () => {
+            mapPanel.style.display = "none";
+            mapViewOpen = false;
+            mapButton.textContent = "PETA";
+            setMoveTarget(new BABYLON.Vector3(zone.x, 0.9, zone.z));
+          }, key === currentZoneKey);
+      });
+    }
+
+    const exits = portals[currentZoneKey.toUpperCase()] || [];
+    if (exits.length) {
+      addSection(zones[currentZoneKey].group === "utama" ? "PINTU KE MAP DESTINASI" : "PINTU KELUAR");
+      exits.forEach(portal => {
+            const detail = portal.target === "kota"
+          ? "Berjalan ke pintu untuk kembali ke dunia utama"
+          : "Berjalan ke pintu untuk masuk ke map berasingan";
+        addRoute(portal.label, detail, () => {
+          mapPanel.style.display = "none";
+          mapViewOpen = false;
+          mapButton.textContent = "PETA";
+          const origin = zones[currentZoneKey];
+          setMoveTarget(new BABYLON.Vector3(origin.x + portal.x, 0.9, origin.z + portal.z));
+        });
+      });
+    }
+
+    const note = document.createElement("div");
+    note.textContent = "Map utama bersambung melalui jalan. Map destinasi hanya masuk melalui portal.";
+    Object.assign(note.style, { fontSize: "11px", lineHeight: "1.4", color: "#cbd5e1", marginTop: "10px" });
+    mapPanel.appendChild(note);
+
+    const close = document.createElement("button");
+    close.type = "button";
+    close.textContent = "TUTUP";
+    Object.assign(close.style, {
+      width: "100%", marginTop: "10px", padding: "9px", border: "0",
+      borderRadius: "10px", background: "#b91c1c", color: "#fff",
+      fontWeight: "900", font: "inherit"
+    });
+    close.addEventListener("click", () => {
+      mapPanel.style.display = "none";
+      mapViewOpen = false;
+      mapButton.textContent = "PETA";
+    });
+    mapPanel.appendChild(close);
+  }
+
+  mapButton.addEventListener("click", () => {
+    mapViewOpen = !mapViewOpen;
+    if (mapViewOpen) {
+      moveTarget = null;
+      movePath = [];
+      updateMapPanel();
+    }
+    mapPanel.style.display = mapViewOpen ? "block" : "none";
+    mapButton.textContent = mapViewOpen ? "TUTUP" : "PETA";
+  });
 
   function makePortalMarker(zoneName, portal, index) {
     const center = zones[zoneName.toLowerCase()];
@@ -562,6 +694,7 @@
       currentZoneKey = nearbyPortal.target;
       currentZoneName = destination.name;
       applyActiveMap();
+      if (mapViewOpen) updateMapPanel();
       nearbyPortal = null;
       enterButton.classList.remove("visible");
       enterButton.setAttribute("aria-hidden", "true");
@@ -963,7 +1096,7 @@
       Math.hypot(player.position.x - item.x, player.position.z - item.z) < item.radius
     ) || null;
     interactButton.style.display = nearbyNpc || nearbyAction ? "block" : "none";
-    interactButton.textContent = nearbyNpc ? "BORAK DENGAN NPC" :
+    interactButton.textContent = nearbyNpc ? "BORAK: " + nearbyNpc.name.toUpperCase() :
       nearbyAction && nearbyAction.type === "food" ? "PILIH GERAI" : "MASUK / INTERAKSI";
     const availablePortals = currentInterior ? [] : (portals[currentZoneKey.toUpperCase()] || []);
     const activeZone = zones[currentZoneKey];
@@ -979,7 +1112,6 @@
       enterButton.setAttribute("aria-hidden", nearbyPortal ? "false" : "true");
     }
     if (!currentInterior) status.textContent = "MAP: " + currentZoneName + " · Kawasan berasingan";
-    if (mapViewOpen) renderViewPanel();
     scene.render();
   });
 
