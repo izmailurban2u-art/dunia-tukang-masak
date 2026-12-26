@@ -45,7 +45,7 @@
       function loadEngine() {
         if (window.BABYLON) return loadGame();
         if (index >= sources.length) {
-          status.textContent = "Enjin 3D gagal dimuatkan. Buka dengan internet dan cuba semula.";
+          status.textContent = "Enjin 3D belum dapat dimuatkan. Sambungkan internet sekali, kemudian buka semula game untuk simpan enjin bagi permainan luar talian.";
           return;
         }
         var script = document.createElement("script");
@@ -55,20 +55,7 @@
           finished = true;
           script.remove();
           index++;
-          if ("serviceWorker" in navigator && location.protocol !== "file:") {
-        var engineStarted = false;
-        function startEngine() {
-          if (engineStarted) return;
-          engineStarted = true;
           loadEngine();
-        }
-        Promise.race([
-          navigator.serviceWorker.ready,
-          new Promise(function (resolve) { setTimeout(resolve, 1800); })
-        ]).then(startEngine).catch(startEngine);
-      } else {
-        loadEngine();
-      }
         }, 12000);
         script.src = sources[index];
         script.onload = function () {
@@ -76,10 +63,7 @@
           finished = true;
           clearTimeout(timer);
           if (window.BABYLON) loadGame();
-          else {
-            index++;
-            loadEngine();
-          }
+          else { index++; loadEngine(); }
         };
         script.onerror = function () {
           if (finished) return;
@@ -89,6 +73,33 @@
           loadEngine();
         };
         document.head.appendChild(script);
+      }
+      function startApp() {
+        if (!("serviceWorker" in navigator) || location.protocol === "file:") {
+          loadEngine();
+          return;
+        }
+        var started = false;
+        function begin() {
+          if (started) return;
+          started = true;
+          loadEngine();
+        }
+        navigator.serviceWorker.register("./sw.js").then(function () {
+          return navigator.serviceWorker.ready;
+        }).then(function () {
+          if (navigator.serviceWorker.controller) {
+            begin();
+            return;
+          }
+          var controllerTimer = setTimeout(begin, 1800);
+          navigator.serviceWorker.addEventListener("controllerchange", function onControllerChange() {
+            clearTimeout(controllerTimer);
+            navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
+            begin();
+          });
+        }).catch(begin);
+        setTimeout(begin, 5000);
       }
       function loadGame() {
         status.textContent = "Enjin siap. Membina dunia...";
@@ -102,7 +113,7 @@
       window.addEventListener("unhandledrejection", function () {
         status.textContent = "Ralat semasa memulakan dunia 3D.";
       });
-      loadEngine();
+      startApp();
     })();
   </script>
 
