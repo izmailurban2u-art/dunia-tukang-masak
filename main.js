@@ -408,11 +408,16 @@
   function leaveBuilding() {
     if (!currentInterior) return;
     const action = currentInterior;
+    const exitPosition = findSafeWalkPosition(action.exitX, action.exitZ, currentZoneKey);
+    if (!exitPosition) {
+      showTemporaryStatus("Laluan keluar belum selamat. Cuba sekali lagi.");
+      return;
+    }
     moveTarget = null;
     movePath = [];
     clearInterior();
     action.visuals.forEach(mesh => { mesh.isVisible = true; });
-    player.position.set(action.exitX, 0.9, action.exitZ);
+    player.position.copyFrom(exitPosition);
     currentInterior = null;
     exitInteriorButton.style.display = "none";
     applyActiveMap();
@@ -445,6 +450,11 @@
     let best=zoneKeys[0],dist=Infinity;
     zoneKeys.forEach(key=>{const q=zones[key],d=Math.hypot(x-q.x,z-q.z);if(d<dist){dist=d;best=key;}});
     return best;
+  }
+  function currentAreaKey() {
+    return zones[currentZoneKey].group === "utama"
+      ? nearestZoneKeyAt(player.position.x, player.position.z)
+      : currentZoneKey;
   }
   let mapLabelsVisible = false;
   function applyActiveMap() {
@@ -508,7 +518,8 @@
     Object.assign(heading.style, { fontWeight: "900", fontSize: "16px", marginBottom: "5px" });
     mapPanel.appendChild(heading);
     const current = document.createElement("div");
-    current.textContent = "Lokasi sekarang: " + currentZoneName;
+    const areaKey = currentAreaKey();
+    current.textContent = "Lokasi sekarang: " + zones[areaKey].name;
     Object.assign(current.style, { fontSize: "12px", color: "#cbd5e1", marginBottom: "12px" });
     mapPanel.appendChild(current);
 
@@ -543,13 +554,13 @@
       addSection("KAWASAN MAP UTAMA");
       ["kota", "kampung", "ladang", "bazar", "hutan"].forEach(key => {
         const zone = zones[key];
-        addRoute(zone.name, key === currentZoneKey ? "Lokasi sekarang" : "Jejak laluan di dunia utama",
+        addRoute(zone.name, key === areaKey ? "Lokasi sekarang" : "Jejak laluan di dunia utama",
           () => {
             mapPanel.style.display = "none";
             mapViewOpen = false;
             mapButton.textContent = "PETA";
             setMoveTarget(new BABYLON.Vector3(zone.x, 0.9, zone.z));
-          }, key === currentZoneKey);
+          }, key === areaKey);
       });
     }
 
@@ -692,8 +703,16 @@
       if (!destination) return;
       moveTarget = null;
       movePath = [];
-      player.position.x = destination.x + nearbyPortal.spawn.x;
-      player.position.z = destination.z + nearbyPortal.spawn.z;
+      const safeSpawn = findSafeWalkPosition(
+        destination.x + nearbyPortal.spawn.x,
+        destination.z + nearbyPortal.spawn.z,
+        nearbyPortal.target
+      );
+      if (!safeSpawn) {
+        showTemporaryStatus("Pintu masuk belum ada ruang selamat. Cuba lagi.");
+        return;
+      }
+      player.position.copyFrom(safeSpawn);
       currentZoneKey = nearbyPortal.target;
       currentZoneName = destination.name;
       applyActiveMap();
@@ -864,6 +883,38 @@
     return buildingColliders.some(item =>
       Math.abs(x - item.x) < item.halfWidth && Math.abs(z - item.z) < item.halfDepth
     );
+  }
+
+  // Cari titik masuk/keluar yang benar-benar bebas daripada collider dan sempadan map.
+  function findSafeWalkPosition(x, z, zoneKey) {
+    const zone = zones[zoneKey];
+    if (!zone) return null;
+    const minX = zone.group === "utama" ? -84 : zone.x - 24;
+    const maxX = zone.group === "utama" ? 84 : zone.x + 24;
+    const minZ = zone.group === "utama" ? -84 : zone.z - 24;
+    const maxZ = zone.group === "utama" ? 84 : zone.z + 24;
+    const isFree = (px, pz) => px >= minX && px <= maxX && pz >= minZ && pz <= maxZ && !collidesWithBuilding(px, pz);
+    if (isFree(x, z)) return new BABYLON.Vector3(x, 0.9, z);
+    const step = 0.75;
+    for (let ring = 1; ring <= 16; ring++) {
+      let best = null;
+      let bestDistance = Infinity;
+      for (let dz = -ring; dz <= ring; dz++) {
+        for (let dx = -ring; dx <= ring; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dz)) !== ring) continue;
+          const px = x + dx * step;
+          const pz = z + dz * step;
+          if (!isFree(px, pz)) continue;
+          const distance = Math.hypot(px - x, pz - z);
+          if (distance < bestDistance) {
+            best = new BABYLON.Vector3(px, 0.9, pz);
+            bestDistance = distance;
+          }
+        }
+      }
+      if (best) return best;
+    }
+    return null;
   }
 
   // Grid halangan kekal bagi setiap map; cache elak bina semula grid pada setiap tap.
@@ -1048,6 +1099,11 @@
       player.rotation.y = Math.atan2(x, z);
     }
     const movementZone = zones[currentZoneKey];
+    if (movementZone.group === "utama") {
+      currentZoneName = zones[nearestZoneKeyAt(player.position.x, player.position.z)].name;
+    } else {
+      currentZoneName = movementZone.name;
+    }
     if (currentInterior) {
       player.position.x = BABYLON.Scalar.Clamp(player.position.x, currentInterior.x - 3.35, currentInterior.x + 3.35);
       player.position.z = BABYLON.Scalar.Clamp(player.position.z, currentInterior.z - 3.0, currentInterior.z + 2.7);
