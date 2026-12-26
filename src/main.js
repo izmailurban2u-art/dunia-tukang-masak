@@ -333,11 +333,11 @@
     buildingColliders.push({ x, z, halfWidth: 0.68, halfDepth: 0.68 });
     npcs.push({ name, x, z, mesh: body, dialogue });
   }
-  makeNpc("Peniaga Burger", 51, 9, new BABYLON.Color3(0.92,0.72,0.42),
+  makeNpc("Peniaga Burger", 51, 8, new BABYLON.Color3(0.92,0.72,0.42),
     "Selamat datang! Burger panas baru siap. Singgah kalau lapar.");
   makeNpc("Pelanggan", 60, 18, new BABYLON.Color3(0.28,0.62,0.82),
     "Aku tengah cari tempat makan. Gerai mana paling sedap dekat sini?");
-  makeNpc("Peniaga Minuman", 72, 9, new BABYLON.Color3(0.82,0.34,0.28),
+  makeNpc("Peniaga Minuman", 72, 8, new BABYLON.Color3(0.82,0.34,0.28),
     "Air sejuk ada! Lepas berjalan jauh, rehat dulu di gerai kami.");
 
   const interactButton = document.createElement("button");
@@ -908,6 +908,8 @@
     );
   }
 
+  // Grid halangan kekal bagi setiap map; cache elak bina semula grid pada setiap tap.
+  const walkGridCache = new Map();
   // A* mencari laluan di sekeliling bangunan, bukan menolak avatar ke dinding.
   function findWalkPath(start, target) {
     const zone = zones[currentZoneKey];
@@ -927,11 +929,16 @@
       x: clampCell(Math.round((x - minX) / cell), cols),
       z: clampCell(Math.round((z - minZ) / cell), rows)
     });
-    const blocked = new Uint8Array(total);
-    for (let z = 0; z < rows; z++) {
-      for (let x = 0; x < cols; x++) {
-        if (collidesWithBuilding(worldX(x), worldZ(z))) blocked[toId(x, z)] = 1;
+    const cacheKey = zone.group;
+    let blocked = walkGridCache.get(cacheKey);
+    if (!blocked) {
+      blocked = new Uint8Array(total);
+      for (let z = 0; z < rows; z++) {
+        for (let x = 0; x < cols; x++) {
+          if (collidesWithBuilding(worldX(x), worldZ(z))) blocked[toId(x, z)] = 1;
+        }
       }
+      walkGridCache.set(cacheKey, blocked);
     }
     const nearestFree = point => {
       const c = toCell(point.x, point.z);
