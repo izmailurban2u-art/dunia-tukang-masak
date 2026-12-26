@@ -317,17 +317,22 @@
 
   // NPC asas untuk dicapai melalui sistem interaksi umum.
   const npcs = [];
-  function makeNpc(name, x, z, color) {
+  function makeNpc(name, x, z, color, dialogue) {
     const body = BABYLON.MeshBuilder.CreateCapsule(name, { height: 1.65, radius: 0.34 }, scene);
     body.position.set(x, 0.83, z);
     const mat = new BABYLON.StandardMaterial(name + "-mat", scene);
     mat.diffuseColor = color;
     body.material = mat;
-    npcs.push({ name, x, z, mesh: body });
+    // NPC juga menjadi halangan kecil supaya avatar tidak menembusi orang.
+    buildingColliders.push({ x, z, halfWidth: 0.68, halfDepth: 0.68 });
+    npcs.push({ name, x, z, mesh: body, dialogue });
   }
-  makeNpc("npc-peniaga-burger", 51, 9, new BABYLON.Color3(0.92,0.72,0.42));
-  makeNpc("npc-pelanggan", 60, 18, new BABYLON.Color3(0.28,0.62,0.82));
-  makeNpc("npc-peniaga-minuman", 72, 9, new BABYLON.Color3(0.82,0.34,0.28));
+  makeNpc("Peniaga Burger", 51, 9, new BABYLON.Color3(0.92,0.72,0.42),
+    "Selamat datang! Burger panas baru siap. Singgah kalau lapar.");
+  makeNpc("Pelanggan", 60, 18, new BABYLON.Color3(0.28,0.62,0.82),
+    "Aku tengah cari tempat makan. Gerai mana paling sedap dekat sini?");
+  makeNpc("Peniaga Minuman", 72, 9, new BABYLON.Color3(0.82,0.34,0.28),
+    "Air sejuk ada! Lepas berjalan jauh, rehat dulu di gerai kami.");
 
   const interactButton = document.createElement("button");
   interactButton.id = "interact-button";
@@ -414,7 +419,7 @@
 
   interactButton.addEventListener("click", () => {
     if (nearbyNpc) {
-      status.textContent = nearbyNpc.name + ": Hai! Selamat datang di food bazaar. Nak makan atau borak?";
+      status.textContent = nearbyNpc.name + ": " + (nearbyNpc.dialogue || "Hai! Selamat datang di bazar.");
       return;
     }
     if (!nearbyAction) return;
@@ -549,8 +554,7 @@
     if (exits.length) {
       addSection(zones[currentZoneKey].group === "utama" ? "PINTU KE MAP DESTINASI" : "PINTU KELUAR");
       exits.forEach(portal => {
-        const targetZone = zones[portal.target];
-        const detail = portal.target === "kota"
+            const detail = portal.target === "kota"
           ? "Berjalan ke pintu untuk kembali ke dunia utama"
           : "Berjalan ke pintu untuk masuk ke map berasingan";
         addRoute(portal.label, detail, () => {
@@ -586,7 +590,11 @@
 
   mapButton.addEventListener("click", () => {
     mapViewOpen = !mapViewOpen;
-    if (mapViewOpen) updateMapPanel();
+    if (mapViewOpen) {
+      moveTarget = null;
+      movePath = [];
+      updateMapPanel();
+    }
     mapPanel.style.display = mapViewOpen ? "block" : "none";
     mapButton.textContent = mapViewOpen ? "TUTUP" : "PETA";
   });
@@ -686,6 +694,7 @@
       currentZoneKey = nearbyPortal.target;
       currentZoneName = destination.name;
       applyActiveMap();
+      if (mapViewOpen) updateMapPanel();
       nearbyPortal = null;
       enterButton.classList.remove("visible");
       enterButton.setAttribute("aria-hidden", "true");
@@ -1087,7 +1096,7 @@
       Math.hypot(player.position.x - item.x, player.position.z - item.z) < item.radius
     ) || null;
     interactButton.style.display = nearbyNpc || nearbyAction ? "block" : "none";
-    interactButton.textContent = nearbyNpc ? "BORAK DENGAN NPC" :
+    interactButton.textContent = nearbyNpc ? "BORAK: " + nearbyNpc.name.toUpperCase() :
       nearbyAction && nearbyAction.type === "food" ? "PILIH GERAI" : "MASUK / INTERAKSI";
     const availablePortals = currentInterior ? [] : (portals[currentZoneKey.toUpperCase()] || []);
     const activeZone = zones[currentZoneKey];
