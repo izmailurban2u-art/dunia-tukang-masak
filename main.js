@@ -616,6 +616,7 @@
   let pinchStartDistance = 0;
   let pinchStartRadius = camera.radius;
   let moveTarget = null;
+  let movePath = [];
   let lastTapTime = 0;
   function pointerDistance(a, b) {
     return Math.hypot(a.x - b.x, a.y - b.y);
@@ -627,6 +628,7 @@
       pinchStartDistance = pointerDistance(pts[0], pts[1]);
       pinchStartRadius = camera.radius;
       moveTarget = null;
+      movePath = [];
     }
   });
   canvas.addEventListener("pointermove", event => {
@@ -659,23 +661,23 @@
     const tappedNpc = npcs.find(item => item.mesh === pickedMesh);
     const center = zones[currentZoneKey];
     if (tappedBuilding) {
-      moveTarget = new BABYLON.Vector3(tappedBuilding.exitX, 0.9, tappedBuilding.exitZ);
+      setMoveTarget(new BABYLON.Vector3(tappedBuilding.exitX, 0.9, tappedBuilding.exitZ));
       return;
     }
     if (tappedNpc) {
       const dx = player.position.x - tappedNpc.x;
       const dz = player.position.z - tappedNpc.z;
       const length = Math.max(0.1, Math.hypot(dx, dz));
-      moveTarget = new BABYLON.Vector3(tappedNpc.x + dx / length * 1.8, 0.9,
-        tappedNpc.z + dz / length * 1.8);
+      setMoveTarget(new BABYLON.Vector3(tappedNpc.x + dx / length * 1.8, 0.9,
+        tappedNpc.z + dz / length * 1.8));
       return;
     }
     const point = pick.pickedPoint;
-    moveTarget = new BABYLON.Vector3(
+    setMoveTarget(new BABYLON.Vector3(
       BABYLON.Scalar.Clamp(point.x, center.x - 23, center.x + 23),
       0.9,
       BABYLON.Scalar.Clamp(point.z, center.z - 23, center.z + 23)
-    );
+    ));
   }
   canvas.addEventListener("pointerup", finishCanvasPointer);
   canvas.addEventListener("pointercancel", event => activePointers.delete(event.pointerId));
@@ -689,6 +691,144 @@
     );
   }
 
+  // A* mencari laluan di sekeliling bangunan, bukan menolak avatar ke dinding.
+  function findWalkPath(start, target) {
+    const zone = zones[currentZoneKey];
+    const minX = zone.group === "utama" ? -84 : zone.x - 24;
+    const maxX = zone.group === "utama" ? 84 : zone.x + 24;
+    const minZ = zone.group === "utama" ? -84 : zone.z - 24;
+    const maxZ = zone.group === "utama" ? 84 : zone.z + 24;
+    const cell = 1.5;
+    const cols = Math.floor((maxX - minX) / cell) + 1;
+    const rows = Math.floor((maxZ - minZ) / cell) + 1;
+    const total = cols * rows;
+    const toId = (x, z) => z * cols + x;
+    const worldX = x => minX + x * cell;
+    const worldZ = z => minZ + z * cell;
+    const clampCell = (value, max) => Math.max(0, Math.min(max - 1, value));
+    const toCell = (x, z) => ({
+      x: clampCell(Math.round((x - minX) / cell), cols),
+      z: clampCell(Math.round((z - minZ) / cell), rows)
+    });
+    const blocked = new Uint8Array(total);
+    for (let z = 0; z < rows; z++) {
+      for (let x = 0; x < cols; x++) {
+        if (collidesWithBuilding(worldX(x), worldZ(z))) blocked[toId(x, z)] = 1;
+      }
+    }
+    const nearestFree = point => {
+      const c = toCell(point.x, point.z);
+      if (!blocked[toId(c.x, c.z)]) return c;
+      for (let radius = 1; radius <= 6; radius++) {
+        for (let dz = -radius; dz <= radius; dz++) {
+          for (let dx = -radius; dx <= radius; dx++) {
+            if (Math.max(Math.abs(dx), Math.abs(dz)) !== radius) continue;
+            const x = c.x + dx, z = c.z + dz;
+            if (x >= 0 && x < cols && z >= 0 && z < rows && !blocked[toId(x, z)]) return { x, z };
+          }
+        }
+      }
+      return null;
+    };
+    const startCell = nearestFree(start);
+    const goalCell = nearestFree(target);
+    if (!startCell || !goalCell) return [];
+    const startId = toId(startCell.x, startCell.z);
+    const goalId = toId(goalCell.x, goalCell.z);
+    if (startId === goalId) return [new BABYLON.Vector3(target.x, 0.9, target.z)];
+    const g = new Float32Array(total); g.fill(Infinity); g[startId] = 0;
+    const parent = new Int32Array(total); parent.fill(-1);
+    const closed = new Uint8Array(total);
+    const heap = [];
+    const heuristic = (x, z) => {
+      const dx = Math.abs(x - goalCell.x), dz = Math.abs(z - goalCell.z);
+      return Math.max(dx, dz) + (Math.SQRT2 - 1) * Math.min(dx, dz);
+    };
+    const push = node => {
+      heap.push(node);
+      let i = heap.length - 1;
+      while (i > 0) {
+        const p = (i - 1) >> 1;
+        if (heap[p].f <= node.f) break;
+        heap[i] = heap[p]; i = p;
+      }
+      heap[i] = node;
+    };
+    const pop = () => {
+      const first = heap[0], last = heap.pop();
+      if (heap.length) {
+        let i = 0;
+        while (true) {
+          let child = i * 2 + 1;
+          if (child >= heap.length) break;
+          if (child + 1 < heap.length && heap[child + 1].f < heap[child].f) child++;
+          if (heap[child].f >= last.f) break;
+          heap[i] = heap[child]; i = child;
+        }
+        heap[i] = last;
+      }
+      return first;
+    };
+    push({ id: startId, x: startCell.x, z: startCell.z, f: heuristic(startCell.x, startCell.z) });
+    const dirs = [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,Math.SQRT2],[1,-1,Math.SQRT2],[-1,1,Math.SQRT2],[-1,-1,Math.SQRT2]];
+    let found = false, visits = 0;
+    while (heap.length && visits < total) {
+      const current = pop();
+      if (closed[current.id]) continue;
+      closed[current.id] = 1; visits++;
+      if (current.id === goalId) { found = true; break; }
+      for (const [dx, dz, cost] of dirs) {
+        const nx = current.x + dx, nz = current.z + dz;
+        if (nx < 0 || nx >= cols || nz < 0 || nz >= rows) continue;
+        const id = toId(nx, nz);
+        if (blocked[id] || closed[id]) continue;
+        if (dx && dz && (blocked[toId(current.x + dx, current.z)] || blocked[toId(current.x, current.z + dz)])) continue;
+        const score = g[current.id] + cost;
+        if (score >= g[id]) continue;
+        g[id] = score; parent[id] = current.id;
+        push({ id, x: nx, z: nz, f: score + heuristic(nx, nz) });
+      }
+    }
+    if (!found) return [];
+    const points = [];
+    for (let id = goalId; id !== startId && id !== -1; id = parent[id]) {
+      const x = id % cols, z = Math.floor(id / cols);
+      points.push(new BABYLON.Vector3(worldX(x), 0.9, worldZ(z)));
+    }
+    points.reverse();
+    points.push(new BABYLON.Vector3(target.x, 0.9, target.z));
+    // Ringkaskan laluan dengan melangkau titik yang masih boleh dicapai terus.
+    const clearLine = (a, b) => {
+      const distance = Math.hypot(b.x - a.x, b.z - a.z);
+      const samples = Math.max(2, Math.ceil(distance / 0.45));
+      for (let i = 1; i < samples; i++) {
+        const t = i / samples;
+        if (collidesWithBuilding(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t)) return false;
+      }
+      return true;
+    };
+    const smooth = [];
+    let anchor = start;
+    let index = 0;
+    while (index < points.length) {
+      let farthest = index;
+      for (let j = index + 1; j < points.length; j++) {
+        if (!clearLine(anchor, points[j])) break;
+        farthest = j;
+      }
+      smooth.push(points[farthest]);
+      anchor = points[farthest];
+      index = farthest + 1;
+    }
+    return smooth;
+  }
+
+  function setMoveTarget(target) {
+    moveTarget = target;
+    movePath = currentInterior ? [] : findWalkPath(player.position, target);
+    if (!movePath.length) moveTarget = null;
+  }
+
   applyActiveMap();
   const walkSpeed = 2.6; // unit sesaat; pergerakan konsisten pada telefon dan PC.
   engine.runRenderLoop(() => {
@@ -700,12 +840,19 @@
     if (keys.s || keys.arrowdown) z += 1;
     if (keys.a || keys.arrowleft) x -= 1;
     if (keys.d || keys.arrowright) x += 1;
-    if (moveTarget) {
-      const dx = moveTarget.x - player.position.x;
-      const dz = moveTarget.z - player.position.z;
+    if (moveTarget && movePath.length) {
+      const waypoint = movePath[0];
+      const dx = waypoint.x - player.position.x;
+      const dz = waypoint.z - player.position.z;
       const distance = Math.hypot(dx, dz);
-      if (distance < 0.45) moveTarget = null;
-      else { x = dx / distance; z = dz / distance; }
+      if (distance < 0.48) {
+        movePath.shift();
+        if (!movePath.length) moveTarget = null;
+      } else { x = dx / distance; z = dz / distance; }
+    }
+    if (keys.w || keys.arrowup || keys.s || keys.arrowdown || keys.a || keys.arrowleft || keys.d || keys.arrowright) {
+      movePath = [];
+      moveTarget = null;
     }
     if (x || z) {
       const length = Math.hypot(x, z);
