@@ -12,7 +12,7 @@
     if (status) status.textContent = "Ralat semasa menjalankan dunia 3D.";
   });
   if (!window.BABYLON) {
-    status.textContent = "Enjin 3D gagal dimuatkan. Semak sambungan internet.";
+    status.textContent = "Enjin 3D belum tersedia. Sambungkan internet sekali untuk memuat turunnya.";
     return;
   }
 
@@ -104,6 +104,34 @@
   makeRoad("jalan-kota-ladang", 0, 32, 5, 26, zonePath, 0.071);
   makeRoad("jalan-kota-bazar", 32, 0, 26, 5, zonePath, 0.071);
   makeRoad("jalan-kota-hutan", -32, 0, 26, 5, zonePath, 0.071);
+
+  // Papan arah fizikal di empat jalan keluar dari pusat Kota.
+  function makeMainRoadSign(name, label, x, z, arrow) {
+    const post = BABYLON.MeshBuilder.CreateCylinder(name + "-post", { diameter: 0.16, height: 2.0, tessellation: 8 }, scene);
+    post.position.set(x, 1.0, z);
+    const postMat = new BABYLON.StandardMaterial(name + "-post-mat", scene);
+    postMat.diffuseColor = new BABYLON.Color3(0.28, 0.20, 0.12);
+    post.material = postMat;
+    const board = BABYLON.MeshBuilder.CreateBox(name + "-board", { width: 4.6, height: 0.82, depth: 0.14 }, scene);
+    board.position.set(x, 2.0, z);
+    const boardMat = new BABYLON.StandardMaterial(name + "-board-mat", scene);
+    boardMat.diffuseColor = new BABYLON.Color3(0.98, 0.82, 0.22);
+    board.material = boardMat;
+    const face = BABYLON.MeshBuilder.CreatePlane(name + "-face", { width: 4.35, height: 0.68 }, scene);
+    face.position.set(x, 2.0, z - 0.09);
+    face.billboardMode = BABYLON.Mesh.BILLBOARDMODE_ALL;
+    const texture = new BABYLON.DynamicTexture(name + "-texture", { width: 512, height: 128 }, scene);
+    texture.drawText(arrow + " " + label, null, 88, "bold 42px Arial", "#202020", "transparent", true);
+    const faceMat = new BABYLON.StandardMaterial(name + "-face-mat", scene);
+    faceMat.diffuseTexture = texture;
+    faceMat.emissiveColor = new BABYLON.Color3(1, 1, 1);
+    faceMat.backFaceCulling = false;
+    face.material = faceMat;
+  }
+  makeMainRoadSign("arah-kampung", "KAMPUNG", -4, -23, "↑");
+  makeMainRoadSign("arah-ladang", "LADANG", 4, 23, "↓");
+  makeMainRoadSign("arah-bazar", "BAZAR MAKAN", 23, -4, "→");
+  makeMainRoadSign("arah-hutan", "HUTAN", -23, 4, "←");
 
   const player = BABYLON.MeshBuilder.CreateBox("player", { width: 0.8, height: 1.8, depth: 0.6 }, scene);
   player.position.y = 0.9;
