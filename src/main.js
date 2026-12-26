@@ -468,7 +468,7 @@
 
     // Papan tanda arah tambahan di sepanjang laluan menuju portal.
     const sideOffset = 2.2;
-    const signX = center.x + portal.x * 0.55 + (portal.x === 0 ? sideOffset : 0);
+    const signX = center.x + portal.x * 0.55 + (portal.x === 0 ? -sideOffset : 0);
     const signZ = center.z + portal.z * 0.55 + (portal.z === 0 ? sideOffset : 0);
     const arrow = portal.x > 0 ? "→" : portal.x < 0 ? "←" : portal.z < 0 ? "↑" : "↓";
     const post = BABYLON.MeshBuilder.CreateCylinder("direction-post-" + zoneName + index, {
