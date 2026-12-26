@@ -1154,6 +1154,7 @@
   engine.runRenderLoop(() => {
     const deltaSeconds = Math.min(engine.getDeltaTime() / 1000, 0.05);
     const step = walkSpeed * deltaSeconds;
+    let movementStep = step;
     let x = 0;
     let z = 0;
     if (keys.w || keys.arrowup) z -= 1;
@@ -1166,10 +1167,15 @@
       const dx = waypoint.x - player.position.x;
       const dz = waypoint.z - player.position.z;
       const distance = Math.hypot(dx, dz);
-      if (distance < 0.48) {
+      if (distance < 0.06) {
         movePath.shift();
         if (!movePath.length) moveTarget = null;
-      } else { x = dx / distance; z = dz / distance; }
+      } else {
+        x = dx / distance;
+        z = dz / distance;
+        // Sampai tepat ke waypoint; elak potong selekoh apabila waypoint ditinggalkan terlalu awal.
+        movementStep = Math.min(step, distance);
+      }
     }
     if (manualInput) {
       movePath = [];
@@ -1179,8 +1185,8 @@
       const length = Math.hypot(x, z);
       x /= Math.max(1, length);
       z /= Math.max(1, length);
-      const nextX = player.position.x + x * step;
-      const nextZ = player.position.z + z * step;
+      const nextX = player.position.x + x * movementStep;
+      const nextZ = player.position.z + z * movementStep;
       if (currentInterior || (isWalkableArea(nextX, player.position.z, zones[currentZoneKey].group) &&
           !collidesWithBuilding(nextX, player.position.z))) player.position.x = nextX;
       if (currentInterior || (isWalkableArea(player.position.x, nextZ, zones[currentZoneKey].group) &&
