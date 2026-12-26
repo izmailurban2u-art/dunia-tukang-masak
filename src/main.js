@@ -32,8 +32,9 @@
     "camera", -Math.PI / 4, 1.02, 42,
     new BABYLON.Vector3(0, 1, 0), scene
   );
-  camera.lowerRadiusLimit = 42;
-  camera.upperRadiusLimit = 42;
+  camera.lowerRadiusLimit = 22;
+  camera.upperRadiusLimit = 105;
+  camera.radius = 58;
   camera.lowerBetaLimit = 1.02;
   camera.upperBetaLimit = 1.02;
   camera.inputs.clear();
@@ -542,55 +543,115 @@
   window.addEventListener("keydown", e => { keys[e.key.toLowerCase()] = true; });
   window.addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
 
-  // Mini map ringkas di penjuru kanan atas.
-  const miniMap = document.createElement("canvas");
-  miniMap.width = 180;
-  miniMap.height = 132;
-  miniMap.setAttribute("aria-label", "Mini map kawasan");
-  Object.assign(miniMap.style, {
-    position: "fixed", top: "58px", right: "12px", width: "120px", height: "88px",
-    zIndex: "12", border: "2px solid rgba(255,255,255,.9)", borderRadius: "10px",
-    background: "rgba(18,28,24,.82)", boxShadow: "0 2px 10px #0009",
-    pointerEvents: "none"
+  // Paparan mata: peta penuh atau senarai aktiviti, tanpa mini map.
+  const viewButton = document.createElement("button");
+  viewButton.type = "button";
+  viewButton.textContent = "👁️";
+  Object.assign(viewButton.style, {
+    position: "fixed", top: "58px", right: "14px", zIndex: "40",
+    border: "2px solid #fff", borderRadius: "50%", width: "48px", height: "48px",
+    background: "#172554", color: "#fff", fontSize: "22px", fontWeight: "900"
   });
-  document.getElementById("game-shell").appendChild(miniMap);
-  const mapCtx = miniMap.getContext("2d");
-  const mapPoints = [
-    { key: "kota", label: "KOTA", x: 90, y: 66 },
-    { key: "pasar", label: "PASAR", x: 150, y: 66 },
-    { key: "kampung", label: "KAMPUNG", x: 90, y: 12 },
-    { key: "ladang", label: "LADANG", x: 90, y: 120 },
-    { key: "pelabuhan", label: "PORT", x: 30, y: 66 }
-  ];
-  function drawMiniMap() {
-    mapCtx.clearRect(0, 0, miniMap.width, miniMap.height);
-    mapCtx.strokeStyle = "#d7d7d7";
-    mapCtx.lineWidth = 5;
-    mapCtx.beginPath();
-    mapCtx.moveTo(90, 66); mapCtx.lineTo(150, 66);
-    mapCtx.moveTo(90, 66); mapCtx.lineTo(90, 12);
-    mapCtx.moveTo(90, 66); mapCtx.lineTo(90, 120);
-    mapCtx.moveTo(90, 66); mapCtx.lineTo(30, 66);
-    mapCtx.stroke();
-    mapPoints.forEach(point => {
-      mapCtx.fillStyle = point.key === currentZoneName.toLowerCase() ? "#ffd43b" : "#4f8b62";
-      mapCtx.beginPath(); mapCtx.arc(point.x, point.y, 7, 0, Math.PI * 2); mapCtx.fill();
-      mapCtx.fillStyle = "#fff";
-      mapCtx.font = "bold 10px Arial";
-      mapCtx.textAlign = "center";
-      mapCtx.fillText(point.label, point.x, point.y - 10);
-    });
-    const active = zones[currentZoneName.toLowerCase()];
-    const localX = Math.max(-24, Math.min(24, player.position.x - active.x));
-    const localZ = Math.max(-24, Math.min(24, player.position.z - active.z));
-    const markerX = 90 + localX * 1.05;
-    const markerY = 66 + localZ * 1.05;
-    mapCtx.fillStyle = "#ff3030";
-    mapCtx.strokeStyle = "#fff";
-    mapCtx.lineWidth = 2;
-    mapCtx.beginPath(); mapCtx.arc(markerX, markerY, 5, 0, Math.PI * 2);
-    mapCtx.fill(); mapCtx.stroke();
+  document.getElementById("game-shell").appendChild(viewButton);
+  const viewPanel = document.createElement("section");
+  Object.assign(viewPanel.style, {
+    position: "fixed", top: "116px", right: "12px", zIndex: "39",
+    width: "min(310px, calc(100vw - 24px))", maxHeight: "min(62vh, 430px)",
+    overflowY: "auto", padding: "14px", border: "2px solid #fff",
+    borderRadius: "16px", background: "rgba(15,23,42,.94)", color: "#fff",
+    boxShadow: "0 5px 20px #0009", fontFamily: "system-ui,sans-serif"
+  });
+  document.getElementById("game-shell").appendChild(viewPanel);
+  let mapViewOpen = false;
+  function renderViewPanel() {
+    if (mapViewOpen) {
+      const places = Object.values(zones).map(zone =>
+        '<div style="padding:9px;margin:5px 0;border-radius:9px;background:' +
+        (zone.name === currentZoneName ? '#854d0e' : '#263449') + '">' +
+        '<b>' + zone.name + '</b>' +
+        (zone.name === currentZoneName ? ' · LOKASI ANDA' : '') + '</div>'
+      ).join("");
+      const localPlaces = buildingActions
+        .filter(item => Math.hypot(item.x - zones[currentZoneName.toLowerCase()].x,
+          item.z - zones[currentZoneName.toLowerCase()].z) < 30)
+        .map(item => '<div style="padding:6px 8px;color:#e5e7eb">📍 ' + item.name + '</div>')
+        .join("");
+      viewPanel.innerHTML = '<b style="font-size:16px">PETA DUNIA</b>' +
+        '<div style="font-size:11px;color:#cbd5e1;margin:4px 0 10px">Pilih kawasan untuk melihat nama tempat. Perjalanan antara kawasan melalui papan arah.</div>' +
+        places + '<hr style="border-color:#64748b"><b>TEMPAT DI ' + currentZoneName + '</b>' +
+        (localPlaces || '<div style="padding:8px">Tiada tempat ditanda di sini.</div>');
+    } else {
+      viewPanel.innerHTML = '<b style="font-size:16px">AKTIVITI</b>' +
+        '<div style="font-size:11px;color:#cbd5e1;margin:4px 0 10px">Aktiviti asas untuk diteroka dalam prototaip.</div>' +
+        '<div style="padding:10px;margin:6px 0;border-radius:9px;background:#263449">🧭 <b>Teroka ' + currentZoneName + '</b><div style="font-size:12px;color:#cbd5e1">Kenali kawasan dan cari lokasi menarik.</div></div>' +
+        '<div style="padding:10px;margin:6px 0;border-radius:9px;background:#263449">🗣️ <b>Berkenalan dengan NPC</b><div style="font-size:12px;color:#cbd5e1">Dekati watak untuk mula berbual.</div></div>' +
+        '<div style="padding:10px;margin:6px 0;border-radius:9px;background:#263449">🏠 <b>Masuk bangunan</b><div style="font-size:12px;color:#cbd5e1">Cari pintu dan cuba interaksi.</div></div>' +
+        '<div style="padding:10px;margin:6px 0;border-radius:9px;background:#263449">🗺️ <b>Lawat kawasan lain</b><div style="font-size:12px;color:#cbd5e1">Ikut papan tanda ke Pasar, Kampung, Ladang atau Pelabuhan.</div></div>';
+    }
   }
+  viewButton.addEventListener("click", () => {
+    mapViewOpen = !mapViewOpen;
+    viewButton.textContent = mapViewOpen ? "✕" : "👁️";
+    renderViewPanel();
+    viewPanel.style.display = "block";
+  });
+  renderViewPanel();
+
+  const activePointers = new Map();
+  let pinchStartDistance = 0;
+  let pinchStartRadius = camera.radius;
+  let moveTarget = null;
+  let lastTapTime = 0;
+  function pointerDistance(a, b) {
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+  canvas.addEventListener("pointerdown", event => {
+    activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      pinchStartDistance = pointerDistance(pts[0], pts[1]);
+      pinchStartRadius = camera.radius;
+      moveTarget = null;
+    }
+  });
+  canvas.addEventListener("pointermove", event => {
+    if (!activePointers.has(event.pointerId)) return;
+    activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (activePointers.size >= 2) {
+      const pts = Array.from(activePointers.values()).slice(0, 2);
+      const distance = pointerDistance(pts[0], pts[1]);
+      if (pinchStartDistance > 0) {
+        camera.radius = BABYLON.Scalar.Clamp(
+          pinchStartRadius * pinchStartDistance / Math.max(1, distance), 22, 105
+        );
+      }
+    }
+  });
+  function finishCanvasPointer(event) {
+    if (!activePointers.has(event.pointerId)) return;
+    const start = activePointers.get(event.pointerId);
+    activePointers.delete(event.pointerId);
+    if (activePointers.size || !start) return;
+    const moved = Math.hypot(event.clientX - start.x, event.clientY - start.y);
+    if (moved > 14 || currentInterior) return;
+    const now = Date.now();
+    if (now - lastTapTime < 250) return;
+    lastTapTime = now;
+    const pick = scene.pick(event.clientX, event.clientY);
+    if (!pick || !pick.hit || !pick.pickedPoint) return;
+    const point = pick.pickedPoint;
+    const center = zones[currentZoneName.toLowerCase()];
+    moveTarget = new BABYLON.Vector3(
+      BABYLON.Scalar.Clamp(point.x, center.x - 23, center.x + 23),
+      0.9,
+      BABYLON.Scalar.Clamp(point.z, center.z - 23, center.z + 23)
+    );
+  }
+  canvas.addEventListener("pointerup", finishCanvasPointer);
+  canvas.addEventListener("pointercancel", event => activePointers.delete(event.pointerId));
+  canvas.addEventListener("wheel", event => {
+    camera.radius = BABYLON.Scalar.Clamp(camera.radius + event.deltaY * 0.035, 22, 105);
+  }, { passive: true });
 
   function collidesWithBuilding(x, z) {
     return buildingColliders.some(item =>
@@ -601,12 +662,19 @@
   applyActiveMap();
   const speed = 0.12;
   engine.runRenderLoop(() => {
-    let x = joystickAxis.x;
-    let z = -joystickAxis.y;
+    let x = 0;
+    let z = 0;
     if (keys.w || keys.arrowup) z -= 1;
     if (keys.s || keys.arrowdown) z += 1;
     if (keys.a || keys.arrowleft) x -= 1;
     if (keys.d || keys.arrowright) x += 1;
+    if (moveTarget) {
+      const dx = moveTarget.x - player.position.x;
+      const dz = moveTarget.z - player.position.z;
+      const distance = Math.hypot(dx, dz);
+      if (distance < 0.45) moveTarget = null;
+      else { x = dx / distance; z = dz / distance; }
+    }
     if (x || z) {
       const length = Math.hypot(x, z);
       x /= Math.max(1, length);
@@ -650,10 +718,10 @@
       enterButton.setAttribute("aria-hidden", nearbyPortal ? "false" : "true");
     }
     if (!currentInterior) status.textContent = "MAP: " + currentZoneName + " · Kawasan berasingan";
-    drawMiniMap();
+    if (mapViewOpen) renderViewPanel();
     scene.render();
   });
 
   window.addEventListener("resize", () => engine.resize());
-  status.textContent = "Dunia sedia. Cuba joystick!";
+  status.textContent = "Dunia sedia. Sentuh lokasi untuk bergerak · Cubit skrin untuk zum.";
 })();
