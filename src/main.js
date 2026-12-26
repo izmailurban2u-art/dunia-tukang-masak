@@ -566,7 +566,7 @@
 
   // Ikon mata: paparkan label lokasi terus di atas kawasan dan bangunan.
   const mapLabelMeshes = [];
-  function makeMapLabel(name, label, x, y, z, width) {
+  function makeMapLabel(name, label, x, y, z, width, labelKind = "building") {
     const plane = BABYLON.MeshBuilder.CreatePlane("map-label-" + name, {
       width: width || Math.max(4.2, Math.min(10, label.length * 0.22)),
       height: 1.35
@@ -574,7 +574,7 @@
     plane.position.set(x, y, z);
     plane.billboardMode = BABYLON.Mesh.BILLBOARDMODE_ALL;
     plane.isPickable = false;
-    plane.metadata = { isMapLabel: true };
+    plane.metadata = { isMapLabel: true, labelKind };
     const texture = new BABYLON.DynamicTexture("map-label-texture-" + name, {
       width: 1024, height: 180
     }, scene);
@@ -591,12 +591,12 @@
   }
 
   Object.entries(zones).forEach(([key, zone]) => {
-    makeMapLabel("zone-" + key, zone.name, zone.x, 8, zone.z, Math.max(7, zone.name.length * 0.24));
+    makeMapLabel("zone-" + key, zone.name, zone.x, 8, zone.z, Math.max(7, zone.name.length * 0.24), "zone");
   });
   buildingActions.forEach((item, index) => {
     const top = item.mesh.position.y * 2;
     makeMapLabel("building-" + index, item.name, item.x, top + 2.1, item.z,
-      Math.max(4.2, Math.min(8.5, item.name.length * 0.22)));
+      Math.max(4.2, Math.min(8.5, item.name.length * 0.22)), "building");
   });
   [
     ["jalan-utama", "JALAN RAYA UTAMA", 0, 1.4, -1, 7.5],
@@ -604,12 +604,30 @@
     ["jalan-ladang", "JALAN KE LADANG", 0, 1.4, 32, 7],
     ["jalan-bazar", "JALAN KE BAZAR", 32, 1.4, 0, 6.5],
     ["jalan-hutan", "JALAN KE HUTAN", -32, 1.4, 0, 6.5]
-  ].forEach(args => makeMapLabel(...args));
+  ].forEach(args => makeMapLabel(...args.slice(0, 6), "road"));
+
+  let lastMapLabelState = "";
+  function refreshMapLabels() {
+    const radius = camera.radius;
+    const mode = radius >= 52 ? "overview" : radius >= 38 ? "street" : "detail";
+    const group = zones[currentZoneKey].group;
+    const state = [mapLabelsVisible, group, mode].join("|");
+    if (state === lastMapLabelState) return;
+    lastMapLabelState = state;
+    mapLabelMeshes.forEach(label => {
+      const labelGroup = zones[nearestZoneKeyAt(label.position.x, label.position.z)].group;
+      const kind = label.metadata && label.metadata.labelKind;
+      const visibleAtZoom = mode === "overview" ? kind === "zone" || kind === "road" :
+        mode === "street" ? kind === "building" || kind === "road" : kind === "building";
+      label.isVisible = mapLabelsVisible && labelGroup === group && visibleAtZoom;
+    });
+  }
 
   const viewButton = document.createElement("button");
   viewButton.type = "button";
   viewButton.textContent = "👁️";
-  viewButton.setAttribute("aria-label", "Papar label lokasi");
+  viewButton.setAttribute("aria-label", "Papar nama kawasan dan bangunan");
+  viewButton.title = "Papar nama kawasan dan bangunan";
   Object.assign(viewButton.style, {
     position: "fixed", top: "58px", right: "14px", zIndex: "40",
     border: "2px solid #fff", borderRadius: "50%", width: "48px", height: "48px",
@@ -618,13 +636,11 @@
   document.getElementById("game-shell").appendChild(viewButton);
   viewButton.addEventListener("click", () => {
     mapLabelsVisible = !mapLabelsVisible;
-    const activeGroup = zones[currentZoneKey].group;
-    mapLabelMeshes.forEach(label => {
-      const labelGroup = zones[nearestZoneKeyAt(label.position.x, label.position.z)].group;
-      label.isVisible = mapLabelsVisible && labelGroup === activeGroup;
-    });
+    lastMapLabelState = "";
+    refreshMapLabels();
     viewButton.textContent = mapLabelsVisible ? "✕" : "👁️";
-    viewButton.setAttribute("aria-label", mapLabelsVisible ? "Sembunyikan label lokasi" : "Papar label lokasi");
+    viewButton.setAttribute("aria-label", mapLabelsVisible ? "Sembunyikan nama kawasan dan bangunan" : "Papar nama kawasan dan bangunan");
+    viewButton.title = mapLabelsVisible ? "Sembunyikan nama kawasan dan bangunan" : "Papar nama kawasan dan bangunan";
   });
 
   const activePointers = new Map();
@@ -890,6 +906,7 @@
       player.position.x = BABYLON.Scalar.Clamp(player.position.x, movementZone.x - 24, movementZone.x + 24);
       player.position.z = BABYLON.Scalar.Clamp(player.position.z, movementZone.z - 24, movementZone.z + 24);
     }
+    refreshMapLabels();
     camera.target.copyFrom(player.position);
     camera.target.y += 0.5;
     nearbyNpc = currentInterior ? null : npcs.find(npc =>
