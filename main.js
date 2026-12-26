@@ -53,10 +53,10 @@
     ladang: { name: "LADANG", x: 0, z: 58, group: "utama" },
     bazar: { name: "BAZAR MAKAN-MAKAN", x: 58, z: 0, group: "utama" },
     hutan: { name: "HUTAN", x: -58, z: 0, group: "utama" },
-    airterjun: { name: "AIR TERJUN & REKREASI", x: 250, z: 0, group: "portal" },
-    pasarbesar: { name: "PASAR BESAR", x: 320, z: 0, group: "portal" },
-    pelabuhanikan: { name: "PELABUHAN IKAN", x: 390, z: 0, group: "portal" },
-    jetisungai: { name: "JETI SUNGAI", x: 460, z: 0, group: "portal" }
+    airterjun: { name: "AIR TERJUN & REKREASI", x: 250, z: 0, group: "portal-airterjun" },
+    pasarbesar: { name: "PASAR BESAR", x: 320, z: 0, group: "portal-pasarbesar" },
+    pelabuhanikan: { name: "PELABUHAN IKAN", x: 390, z: 0, group: "portal-pelabuhanikan" },
+    jetisungai: { name: "JETI SUNGAI", x: 460, z: 0, group: "portal-jetisungai" }
   };
   const zoneColors = [
     new BABYLON.Color3(0.34, 0.56, 0.29),
@@ -375,6 +375,7 @@
   });
 
   const enterButton = document.getElementById("enter-map");
+  let currentZoneKey = "kota";
   let currentZoneName = "KOTA";
   let nearbyPortal = null;
   const zoneKeys = Object.keys(zones);
@@ -384,7 +385,7 @@
     return best;
   }
   function applyActiveMap() {
-    const activeKey=currentZoneName.toLowerCase(), center=zones[activeKey], group=center.group;
+    const center=zones[currentZoneKey], group=center.group;
     scene.meshes.forEach(mesh=>{
       if(mesh===player||mesh===head||mesh.name==="world-ground"||mesh.name.startsWith("interior-")){mesh.isVisible=mesh.name!=="world-ground";return;}
       mesh.isVisible=zones[nearestZoneKeyAt(mesh.position.x,mesh.position.z)].group===group;
@@ -494,6 +495,7 @@
       if (!destination) return;
       player.position.x = destination.x + nearbyPortal.spawn.x;
       player.position.z = destination.z + nearbyPortal.spawn.z;
+      currentZoneKey = nearbyPortal.target;
       currentZoneName = destination.name;
       applyActiveMap();
       nearbyPortal = null;
@@ -570,11 +572,11 @@
     viewPanel.style.display = "block";
     if (mapViewOpen) {
       const mainPlaces=Object.values(zones).filter(zone=>zone.group==="utama").map(zone=>'<div style="padding:8px;margin:4px 0;border-radius:8px;background:'+(zone.name===currentZoneName?'#854d0e':'#263449')+'"><b>'+zone.name+'</b>'+(zone.name===currentZoneName?' · LOKASI ANDA':'')+'</div>').join("");
-      const portalPlaces=Object.values(zones).filter(zone=>zone.group==="portal").map(zone=>'<div style="padding:8px;margin:4px 0;border-radius:8px;background:#263449">🌀 '+zone.name+'</div>').join("");
+      const portalPlaces=Object.values(zones).filter(zone=>zone.group.startsWith("portal-")).map(zone=>'<div style="padding:8px;margin:4px 0;border-radius:8px;background:#263449">🌀 '+zone.name+'</div>').join("");
       const places='<b>DUNIA UTAMA</b>'+mainPlaces+'<hr style="border-color:#64748b"><b>MAP PORTAL</b>'+portalPlaces;
       const localPlaces = buildingActions
-        .filter(item => Math.hypot(item.x - zones[currentZoneName.toLowerCase()].x,
-          item.z - zones[currentZoneName.toLowerCase()].z) < 30)
+        .filter(item => Math.hypot(item.x - zones[currentZoneKey].x,
+          item.z - zones[currentZoneKey].z) < 30)
         .map(item => '<div style="padding:6px 8px;color:#e5e7eb">📍 ' + item.name + '</div>')
         .join("");
       viewPanel.innerHTML = '<b style="font-size:16px">PETA DUNIA</b>' +
@@ -636,7 +638,7 @@
     const pickedMesh = pick.pickedMesh;
     const tappedBuilding = buildingActions.find(item => item.mesh === pickedMesh);
     const tappedNpc = npcs.find(item => item.mesh === pickedMesh);
-    const center = zones[currentZoneName.toLowerCase()];
+    const center = zones[currentZoneKey];
     if (tappedBuilding) {
       moveTarget = new BABYLON.Vector3(tappedBuilding.exitX, 0.9, tappedBuilding.exitZ);
       return;
@@ -694,7 +696,7 @@
       if (currentInterior || !collidesWithBuilding(player.position.x, nextZ)) player.position.z = nextZ;
       player.rotation.y = Math.atan2(x, z);
     }
-    const movementZone = zones[currentZoneName.toLowerCase()];
+    const movementZone = zones[currentZoneKey];
     if (currentInterior) {
       player.position.x = BABYLON.Scalar.Clamp(player.position.x, currentInterior.x - 3.35, currentInterior.x + 3.35);
       player.position.z = BABYLON.Scalar.Clamp(player.position.z, currentInterior.z - 3.0, currentInterior.z + 2.7);
@@ -716,8 +718,8 @@
     interactButton.style.display = nearbyNpc || nearbyAction ? "block" : "none";
     interactButton.textContent = nearbyNpc ? "BORAK DENGAN NPC" :
       nearbyAction && nearbyAction.type === "food" ? "PILIH GERAI" : "MASUK / INTERAKSI";
-    const availablePortals = currentInterior ? [] : (portals[currentZoneName] || []);
-    const activeZone = zones[currentZoneName.toLowerCase()];
+    const availablePortals = currentInterior ? [] : (portals[currentZoneKey.toUpperCase()] || []);
+    const activeZone = zones[currentZoneKey];
     nearbyPortal = availablePortals.find(portal =>
       Math.hypot(
         player.position.x - (activeZone.x + portal.x),
