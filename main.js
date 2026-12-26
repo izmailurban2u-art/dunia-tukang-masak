@@ -422,15 +422,15 @@
   }
   const portals = {
     KOTA: [
-      { x: 22, z: 20, label: "AIR TERJUN & REKREASI", target: "airterjun", spawn: { x: -18, z: 0 } },
-      { x: 22, z: -20, label: "PASAR BESAR", target: "pasarbesar", spawn: { x: -18, z: 0 } },
-      { x: -22, z: -20, label: "PELABUHAN IKAN", target: "pelabuhanikan", spawn: { x: 18, z: 0 } },
-      { x: -22, z: 20, label: "JETI SUNGAI", target: "jetisungai", spawn: { x: 0, z: 18 } }
+      { x: 24, z: 24, label: "AIR TERJUN & REKREASI", target: "airterjun", spawn: { x: -18, z: 0 } },
+      { x: 24, z: -24, label: "PASAR BESAR", target: "pasarbesar", spawn: { x: -18, z: 0 } },
+      { x: -24, z: -24, label: "PELABUHAN IKAN", target: "pelabuhanikan", spawn: { x: 18, z: 0 } },
+      { x: -24, z: 24, label: "JETI SUNGAI", target: "jetisungai", spawn: { x: 0, z: 18 } }
     ],
-    AIRTERJUN: [{ x: -24, z: 0, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 18, z: 18 } }],
-    PASARBESAR: [{ x: -24, z: 0, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 18, z: -18 } }],
-    PELABUHANIKAN: [{ x: 24, z: 0, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: -18, z: -18 } }],
-    JETISUNGAI: [{ x: 0, z: 24, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: -18, z: 18 } }]
+    AIRTERJUN: [{ x: -24, z: 0, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 0, z: 18 } }],
+    PASARBESAR: [{ x: -24, z: 0, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 0, z: 18 } }],
+    PELABUHANIKAN: [{ x: 24, z: 0, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 0, z: 18 } }],
+    JETISUNGAI: [{ x: 0, z: 24, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 0, z: 18 } }]
   };
 
   function makePortalMarker(zoneName, portal, index) {
@@ -455,7 +455,7 @@
       width: 512, height: 128
     }, scene);
     texture.hasAlpha = true;
-    texture.drawText("➜ " + portal.target.toUpperCase(), null, 88, "bold 58px Arial", "#ffffff", "#14213ddd", true);
+    texture.drawText("➜ " + portal.label.toUpperCase(), null, 88, "bold 42px Arial", "#ffffff", "#14213ddd", true);
     const markerMat = new BABYLON.StandardMaterial("portal-label-mat-" + zoneName + index, scene);
     markerMat.diffuseTexture = texture;
     markerMat.emissiveColor = new BABYLON.Color3(1, 1, 1);
@@ -463,7 +463,7 @@
     marker.material = markerMat;
 
     // Papan tanda arah tambahan di sepanjang laluan menuju portal.
-    const sideOffset = portal.x !== 0 ? 2.2 : 2.2;
+    const sideOffset = 2.2;
     const signX = center.x + portal.x * 0.55 + (portal.x === 0 ? sideOffset : 0);
     const signZ = center.z + portal.z * 0.55 + (portal.z === 0 ? sideOffset : 0);
     const arrow = portal.x > 0 ? "→" : portal.x < 0 ? "←" : portal.z < 0 ? "↑" : "↓";
@@ -476,7 +476,7 @@
     post.material = postMat;
 
     const board = BABYLON.MeshBuilder.CreateBox("direction-board-" + zoneName + index, {
-      width: 3.4, height: 0.82, depth: 0.14
+      width: 5.2, height: 0.82, depth: 0.14
     }, scene);
     board.position.set(signX, 1.85, signZ);
     const boardMat = new BABYLON.StandardMaterial("direction-board-mat-" + zoneName + index, scene);
@@ -484,14 +484,14 @@
     board.material = boardMat;
 
     const boardText = BABYLON.MeshBuilder.CreatePlane("direction-board-text-" + zoneName + index, {
-      width: 3.15, height: 0.68
+      width: 4.9, height: 0.68
     }, scene);
     boardText.position.set(signX, 1.85, signZ - 0.09);
     boardText.billboardMode = BABYLON.Mesh.BILLBOARDMODE_ALL;
     const boardTexture = new BABYLON.DynamicTexture("direction-board-texture-" + zoneName + index, {
       width: 512, height: 128
     }, scene);
-    boardTexture.drawText(arrow + " " + portal.target.toUpperCase(), null, 88, "bold 58px Arial", "#202020", "transparent", true);
+    boardTexture.drawText(arrow + " " + portal.label.toUpperCase(), null, 88, "bold 40px Arial", "#202020", "transparent", true);
     const boardTextMat = new BABYLON.StandardMaterial("direction-board-text-mat-" + zoneName + index, scene);
     boardTextMat.diffuseTexture = boardTexture;
     boardTextMat.emissiveColor = new BABYLON.Color3(1, 1, 1);
