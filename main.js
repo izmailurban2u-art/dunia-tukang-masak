@@ -42,30 +42,38 @@
   const light = new BABYLON.HemisphericLight("sun", new BABYLON.Vector3(0, 1, 0), scene);
   light.intensity = 0.9;
 
-  const ground = BABYLON.MeshBuilder.CreateGround("world-ground", { width: 170, height: 170 }, scene);
-  ground.isVisible = false; // Setiap kawasan dipaparkan sebagai map tersendiri.
+  const ground = BABYLON.MeshBuilder.CreateGround("world-ground", { width: 190, height: 190 }, scene);
+  ground.isVisible = false; // Tapak asas dunia; daerah utama dipaparkan bersama.
   const grass = new BABYLON.StandardMaterial("grass", scene);
   grass.diffuseColor = new BABYLON.Color3(0.28, 0.52, 0.25);
   ground.material = grass;
   const zones = {
-    kota: { name: "KOTA", x: 0, z: 0 },
-    pasar: { name: "PASAR", x: 58, z: 0 },
-    kampung: { name: "KAMPUNG", x: 0, z: -58 },
-    ladang: { name: "LADANG", x: 0, z: 58 },
-    pelabuhan: { name: "PELABUHAN", x: -58, z: 0 }
+    kota: { name: "KOTA", x: 0, z: 0, group: "utama" },
+    kampung: { name: "KAMPUNG", x: 0, z: -58, group: "utama" },
+    ladang: { name: "LADANG", x: 0, z: 58, group: "utama" },
+    bazar: { name: "BAZAR MAKAN-MAKAN", x: 58, z: 0, group: "utama" },
+    hutan: { name: "HUTAN", x: -58, z: 0, group: "utama" },
+    airterjun: { name: "AIR TERJUN & REKREASI", x: 250, z: 0, group: "portal" },
+    pasarbesar: { name: "PASAR BESAR", x: 320, z: 0, group: "portal" },
+    pelabuhanikan: { name: "PELABUHAN IKAN", x: 390, z: 0, group: "portal" },
+    jetisungai: { name: "JETI SUNGAI", x: 460, z: 0, group: "portal" }
   };
   const zoneColors = [
     new BABYLON.Color3(0.34, 0.56, 0.29),
-    new BABYLON.Color3(0.43, 0.56, 0.30),
     new BABYLON.Color3(0.38, 0.59, 0.34),
     new BABYLON.Color3(0.48, 0.57, 0.29),
-    new BABYLON.Color3(0.34, 0.53, 0.38)
+    new BABYLON.Color3(0.43, 0.56, 0.30),
+    new BABYLON.Color3(0.22, 0.43, 0.22),
+    new BABYLON.Color3(0.28, 0.55, 0.34),
+    new BABYLON.Color3(0.56, 0.52, 0.34),
+    new BABYLON.Color3(0.34, 0.53, 0.38),
+    new BABYLON.Color3(0.30, 0.48, 0.42)
   ];
   Object.values(zones).forEach((zone, i) => {
     const land = BABYLON.MeshBuilder.CreateGround("zone-" + zone.name, { width: 50, height: 50 }, scene);
     land.position.set(zone.x, 0.025 + i * 0.001, zone.z);
     const mat = new BABYLON.StandardMaterial("zone-mat-" + i, scene);
-    mat.diffuseColor = zoneColors[i];
+    mat.diffuseColor = zoneColors[i] || zoneColors[0];
     land.material = mat;
   });
   function makeRoad(name, x, z, width, depth, color, y = 0.06) {
@@ -90,12 +98,12 @@
   [-15, 15].forEach((z, i) => makeRoad("lorong-kedai-" + i, 0, z, 50, 4, alleyRoad, 0.068));
   [-15, 15].forEach((x, i) => makeRoad("lorong-sisi-" + i, x, 0, 4, 50, alleyRoad, 0.069));
 
-  // Laluan penghubung ke setiap kawasan luar; pemain perlu guna portal.
+  // Jalan penghubung antara daerah dalam satu map utama.
   const zonePath = new BABYLON.Color3(0.42, 0.39, 0.31);
-  makeRoad("laluan-pasar", 58, 0, 50, 5, zonePath, 0.071);
-  makeRoad("laluan-kampung", 0, -58, 5, 50, zonePath, 0.071);
-  makeRoad("laluan-ladang", 0, 58, 5, 50, zonePath, 0.071);
-  makeRoad("laluan-pelabuhan", -58, 0, 50, 5, zonePath, 0.071);
+  makeRoad("jalan-kota-kampung", 0, -32, 5, 26, zonePath, 0.071);
+  makeRoad("jalan-kota-ladang", 0, 32, 5, 26, zonePath, 0.071);
+  makeRoad("jalan-kota-bazar", 32, 0, 26, 5, zonePath, 0.071);
+  makeRoad("jalan-kota-hutan", -32, 0, 26, 5, zonePath, 0.071);
 
   const player = BABYLON.MeshBuilder.CreateBox("player", { width: 0.8, height: 1.8, depth: 0.6 }, scene);
   player.position.y = 0.9;
@@ -150,7 +158,7 @@
   makeBuilding("city-shop-se-2", 18, 11, new BABYLON.Color3(0.63, 0.35, 0.18), "KEDAI 8", 6, 4.2, 5);
 
   // Setiap kawasan diberi mercu tanda dan warna suasana tersendiri.
-  makeBuilding("market-hall", 58, -7, new BABYLON.Color3(0.25, 0.42, 0.72), "PASAR", 8, 4, 6);
+  makeBuilding("market-hall", 58, -7, new BABYLON.Color3(0.25, 0.42, 0.72), "BAZAR MAKAN", 8, 4, 6);
   makeBuilding("market-stall", 65, 8, new BABYLON.Color3(0.72, 0.42, 0.18), "GERAI", 5, 3, 5, "food");
   // Food bazaar: deretan gerai kecil tepi jalan.
   const bazaarStalls = [
@@ -168,7 +176,7 @@
   makeBuilding("village-house", -5, -58, new BABYLON.Color3(0.62, 0.42, 0.22), "RUMAH", 5, 3, 5);
   makeBuilding("village-house-2", 8, -65, new BABYLON.Color3(0.58, 0.36, 0.20), "KAMPUNG", 5, 3, 5);
   makeBuilding("farm-shed", 5, 58, new BABYLON.Color3(0.42, 0.55, 0.24), "LADANG", 7, 3, 6);
-  makeBuilding("port-store", -58, 5, new BABYLON.Color3(0.25, 0.48, 0.58), "GUDANG", 7, 4, 6);
+  makeBuilding("forest-shelter", -58, 5, new BABYLON.Color3(0.40, 0.34, 0.24), "PONDOK HUTAN", 7, 3.2, 6);
   // Props kawasan: fungsi kecil boleh diguna semula tanpa kod khas setiap objek.
   function makeTree(name, x, z, scale = 1) {
     const trunk = BABYLON.MeshBuilder.CreateCylinder(name + "-trunk", {
@@ -244,36 +252,23 @@
   farmPathMat.diffuseColor = new BABYLON.Color3(0.55, 0.43, 0.27);
   farmPath.material = farmPathMat;
 
-  // PELABUHAN: kawasan air, jeti dan sebuah bot kargo ringkas.
-  const harborWater = BABYLON.MeshBuilder.CreateGround("harbor-water", {
-    width: 13, height: 36
-  }, scene);
-  harborWater.position.set(-76, 0.045, 0);
-  const waterMat = new BABYLON.StandardMaterial("harbor-water-mat", scene);
-  waterMat.diffuseColor = new BABYLON.Color3(0.10, 0.39, 0.58);
-  waterMat.alpha = 0.92;
-  harborWater.material = waterMat;
-  const dock = BABYLON.MeshBuilder.CreateBox("harbor-dock", {
-    width: 4.5, height: 0.35, depth: 23
-  }, scene);
-  dock.position.set(-68.5, 0.28, 2);
-  const dockMat = new BABYLON.StandardMaterial("harbor-dock-mat", scene);
-  dockMat.diffuseColor = new BABYLON.Color3(0.42, 0.29, 0.17);
-  dock.material = dockMat;
-  const boat = BABYLON.MeshBuilder.CreateBox("harbor-boat", {
-    width: 4.2, height: 0.8, depth: 10
-  }, scene);
-  boat.position.set(-76, 0.48, -2);
-  const boatMat = new BABYLON.StandardMaterial("harbor-boat-mat", scene);
-  boatMat.diffuseColor = new BABYLON.Color3(0.68, 0.28, 0.16);
-  boat.material = boatMat;
-  const cabin = BABYLON.MeshBuilder.CreateBox("harbor-boat-cabin", {
-    width: 2.2, height: 1.5, depth: 2.5
-  }, scene);
-  cabin.position.set(-76, 1.55, -2);
-  const cabinMat = new BABYLON.StandardMaterial("harbor-boat-cabin-mat", scene);
-  cabinMat.diffuseColor = new BABYLON.Color3(0.88, 0.84, 0.68);
-  cabin.material = cabinMat;
+  // LADANG: rumpun pisang dan pokok kelapa.
+  function makeBananaPlant(name, x, z, scale = 1) {
+    const stem = BABYLON.MeshBuilder.CreateCylinder(name+"-stem",{height:2.5*scale,diameterTop:0.22*scale,diameterBottom:0.34*scale,tessellation:7},scene);
+    stem.position.set(x,1.25*scale,z);
+    const sm = new BABYLON.StandardMaterial(name+"-stem-mat",scene); sm.diffuseColor=new BABYLON.Color3(0.36,0.48,0.20); stem.material=sm;
+    for(let i=0;i<6;i++){const leaf=BABYLON.MeshBuilder.CreateSphere(name+"-leaf-"+i,{diameter:2,segments:5},scene);leaf.scaling.set(1.35,0.12,0.38);const a=i*Math.PI/3;leaf.position.set(x+Math.cos(a)*0.8*scale,2.45*scale,z+Math.sin(a)*0.8*scale);leaf.rotation.y=-a;const m=new BABYLON.StandardMaterial(name+"-leaf-mat-"+i,scene);m.diffuseColor=new BABYLON.Color3(0.18,0.46,0.13);leaf.material=m;}
+  }
+  function makeCoconutPalm(name,x,z,scale=1){
+    const trunk=BABYLON.MeshBuilder.CreateCylinder(name+"-trunk",{height:5.5*scale,diameterTop:0.25*scale,diameterBottom:0.45*scale,tessellation:7},scene);trunk.position.set(x,2.75*scale,z);const tm=new BABYLON.StandardMaterial(name+"-trunk-mat",scene);tm.diffuseColor=new BABYLON.Color3(0.43,0.29,0.16);trunk.material=tm;
+    for(let i=0;i<7;i++){const frond=BABYLON.MeshBuilder.CreateSphere(name+"-frond-"+i,{diameter:3.4*scale,segments:5},scene);frond.scaling.set(1.3,0.1,0.28);const a=i*Math.PI*2/7;frond.position.set(x+Math.cos(a)*1.2*scale,5.25*scale,z+Math.sin(a)*1.2*scale);frond.rotation.y=-a;const fm=new BABYLON.StandardMaterial(name+"-frond-mat-"+i,scene);fm.diffuseColor=new BABYLON.Color3(0.13,0.39,0.16);frond.material=fm;}
+  }
+  [[-18,47],[-12,47],[-6,47],[8,47],[14,47],[20,47],[-18,70],[-12,70],[-6,70],[8,70],[14,70],[20,70]].forEach((p,i)=>makeBananaPlant("pisang-"+i,p[0],p[1],0.8));
+  [[-22,56],[24,56],[-22,76],[24,76]].forEach((p,i)=>makeCoconutPalm("kelapa-"+i,p[0],p[1],0.82));
+
+  // HUTAN SIMPANAN: sengaja belum diteroka untuk pengembangan masa depan.
+  [[-82,-76],[-68,-78],[-52,-80],[-35,-76],[-82,-58],[-68,-58],[-48,-58],[-82,-38],[-68,-35],[-48,-39],[-35,-54],[-80,-18],[-66,-16],[-48,-20],[-82,4],[-68,10],[-48,18],[-82,30],[-68,35],[-48,42],[-80,62],[-62,70]].forEach((p,i)=>makeTree("hutan-simpan-"+i,p[0],p[1],1.05+(i%3)*0.12));
+  // Bahagian tengah hutan dibiarkan lapang sebagai tanah simpanan.
 
   // NPC asas untuk dicapai melalui sistem interaksi umum.
   const npcs = [];
@@ -383,36 +378,30 @@
   let currentZoneName = "KOTA";
   let nearbyPortal = null;
   const zoneKeys = Object.keys(zones);
+  function nearestZoneKeyAt(x,z){
+    let best=zoneKeys[0],dist=Infinity;
+    zoneKeys.forEach(key=>{const q=zones[key],d=Math.hypot(x-q.x,z-q.z);if(d<dist){dist=d;best=key;}});
+    return best;
+  }
   function applyActiveMap() {
-    const activeKey = currentZoneName.toLowerCase();
-    const activeCenter = zones[activeKey];
-    scene.meshes.forEach(mesh => {
-      if (mesh === player || mesh === head || mesh.name === "world-ground" || mesh.name.startsWith("interior-")) {
-        mesh.isVisible = mesh.name !== "world-ground";
-        return;
-      }
-      let nearestKey = zoneKeys[0];
-      let nearestDistance = Infinity;
-      zoneKeys.forEach(key => {
-        const zone = zones[key];
-        const distance = Math.hypot(mesh.position.x - zone.x, mesh.position.z - zone.z);
-        if (distance < nearestDistance) { nearestDistance = distance; nearestKey = key; }
-      });
-      mesh.isVisible = nearestKey === activeKey;
+    const activeKey=currentZoneName.toLowerCase(), center=zones[activeKey], group=center.group;
+    scene.meshes.forEach(mesh=>{
+      if(mesh===player||mesh===head||mesh.name==="world-ground"||mesh.name.startsWith("interior-")){mesh.isVisible=mesh.name!=="world-ground";return;}
+      mesh.isVisible=zones[nearestZoneKeyAt(mesh.position.x,mesh.position.z)].group===group;
     });
-    camera.target.set(activeCenter.x, 1.4, activeCenter.z);
+    camera.target.set(center.x,1.4,center.z);
   }
   const portals = {
     KOTA: [
-      { x: 24, z: 0, label: "ENTER PASAR", target: "pasar", spawn: { x: -18, z: 0 } },
-      { x: 0, z: -24, label: "ENTER KAMPUNG", target: "kampung", spawn: { x: 0, z: 18 } },
-      { x: -24, z: 0, label: "ENTER PELABUHAN", target: "pelabuhan", spawn: { x: 18, z: 0 } },
-      { x: 0, z: 24, label: "ENTER LADANG", target: "ladang", spawn: { x: 0, z: -18 } }
+      { x: 22, z: 20, label: "AIR TERJUN & REKREASI", target: "airterjun", spawn: { x: -18, z: 0 } },
+      { x: 22, z: -20, label: "PASAR BESAR", target: "pasarbesar", spawn: { x: -18, z: 0 } },
+      { x: -22, z: -20, label: "PELABUHAN IKAN", target: "pelabuhanikan", spawn: { x: 18, z: 0 } },
+      { x: -22, z: 20, label: "JETI SUNGAI", target: "jetisungai", spawn: { x: 0, z: 18 } }
     ],
-    PASAR: [{ x: -24, z: 0, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 18, z: 0 } }],
-    KAMPUNG: [{ x: 0, z: 24, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 0, z: -18 } }],
-    LADANG: [{ x: 0, z: -24, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 0, z: 18 } }],
-    PELABUHAN: [{ x: 24, z: 0, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: -18, z: 0 } }]
+    AIRTERJUN: [{ x: -24, z: 0, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 18, z: 18 } }],
+    PASARBESAR: [{ x: -24, z: 0, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 18, z: -18 } }],
+    PELABUHANIKAN: [{ x: 24, z: 0, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: -18, z: -18 } }],
+    JETISUNGAI: [{ x: 0, z: 24, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: -18, z: 18 } }]
   };
 
   function makePortalMarker(zoneName, portal, index) {
@@ -484,6 +473,19 @@
   Object.entries(portals).forEach(([zoneName, entries]) => {
     entries.forEach((portal, index) => makePortalMarker(zoneName, portal, index));
   });
+  // Portal Air Terjun & Rekreasi: air terjun dan empat lot niaga kosong.
+  const wf=zones.airterjun;
+  const pool=BABYLON.MeshBuilder.CreateGround("airterjun-pool",{width:25,height:34},scene);pool.position.set(wf.x+2,0.045,wf.z+2);
+  const waterMat=new BABYLON.StandardMaterial("airterjun-water-mat",scene);waterMat.diffuseColor=new BABYLON.Color3(0.12,0.48,0.68);waterMat.alpha=0.9;pool.material=waterMat;
+  const cliff=BABYLON.MeshBuilder.CreateBox("airterjun-cliff",{width:18,height:8,depth:5},scene);cliff.position.set(wf.x+3,4,wf.z-14);const rockMat=new BABYLON.StandardMaterial("airterjun-rock-mat",scene);rockMat.diffuseColor=new BABYLON.Color3(0.36,0.39,0.34);cliff.material=rockMat;
+  const fall=BABYLON.MeshBuilder.CreateBox("airterjun-fall",{width:7,height:7,depth:0.45},scene);fall.position.set(wf.x+3,4.4,wf.z-10.8);fall.material=waterMat;
+  [-17,-8,1,10].forEach((x,i)=>{const pad=BABYLON.MeshBuilder.CreateGround("lot-niaga-"+i,{width:7,height:6},scene);pad.position.set(wf.x+x,0.08,wf.z+10);const pm=new BABYLON.StandardMaterial("lot-niaga-mat-"+i,scene);pm.diffuseColor=new BABYLON.Color3(0.72,0.62,0.40);pad.material=pm;});
+  // Pasar Besar dan Pelabuhan Ikan ialah lokasi membeli bekalan sahaja.
+  makeBuilding("pasar-besar-hall",zones.pasarbesar.x,zones.pasarbesar.z-5,new BABYLON.Color3(0.62,0.42,0.20),"PASAR BESAR",14,5,10);
+  makeBuilding("pelabuhan-ikan-hall",zones.pelabuhanikan.x,zones.pelabuhanikan.z-5,new BABYLON.Color3(0.22,0.45,0.58),"BELI IKAN",13,4,9);
+  // Jeti Sungai menyediakan lokasi memancing ikan sungai.
+  const river=BABYLON.MeshBuilder.CreateGround("jeti-sungai-water",{width:15,height:42},scene);river.position.set(zones.jetisungai.x+8,0.045,zones.jetisungai.z);const rm=new BABYLON.StandardMaterial("jeti-sungai-water-mat",scene);rm.diffuseColor=new BABYLON.Color3(0.12,0.43,0.58);rm.alpha=0.9;river.material=rm;
+  const jetty=BABYLON.MeshBuilder.CreateBox("jeti-sungai-platform",{width:5,height:0.35,depth:18},scene);jetty.position.set(zones.jetisungai.x,0.28,zones.jetisungai.z);const jm=new BABYLON.StandardMaterial("jeti-sungai-platform-mat",scene);jm.diffuseColor=new BABYLON.Color3(0.43,0.29,0.16);jetty.material=jm;
 
   if (enterButton) {
     enterButton.addEventListener("click", () => {
@@ -565,19 +567,16 @@
   let mapViewOpen = false;
   function renderViewPanel() {
     if (mapViewOpen) {
-      const places = Object.values(zones).map(zone =>
-        '<div style="padding:9px;margin:5px 0;border-radius:9px;background:' +
-        (zone.name === currentZoneName ? '#854d0e' : '#263449') + '">' +
-        '<b>' + zone.name + '</b>' +
-        (zone.name === currentZoneName ? ' · LOKASI ANDA' : '') + '</div>'
-      ).join("");
+      const mainPlaces=Object.values(zones).filter(zone=>zone.group==="utama").map(zone=>'<div style="padding:8px;margin:4px 0;border-radius:8px;background:'+(zone.name===currentZoneName?'#854d0e':'#263449')+'"><b>'+zone.name+'</b>'+(zone.name===currentZoneName?' · LOKASI ANDA':'')+'</div>').join("");
+      const portalPlaces=Object.values(zones).filter(zone=>zone.group==="portal").map(zone=>'<div style="padding:8px;margin:4px 0;border-radius:8px;background:#263449">🌀 '+zone.name+'</div>').join("");
+      const places='<b>DUNIA UTAMA</b>'+mainPlaces+'<hr style="border-color:#64748b"><b>MAP PORTAL</b>'+portalPlaces;
       const localPlaces = buildingActions
         .filter(item => Math.hypot(item.x - zones[currentZoneName.toLowerCase()].x,
           item.z - zones[currentZoneName.toLowerCase()].z) < 30)
         .map(item => '<div style="padding:6px 8px;color:#e5e7eb">📍 ' + item.name + '</div>')
         .join("");
       viewPanel.innerHTML = '<b style="font-size:16px">PETA DUNIA</b>' +
-        '<div style="font-size:11px;color:#cbd5e1;margin:4px 0 10px">Pilih kawasan untuk melihat nama tempat. Perjalanan antara kawasan melalui papan arah.</div>' +
+        '<div style="font-size:11px;color:#cbd5e1;margin:4px 0 10px">Daerah utama bersambung dalam satu dunia. Portal membuka map khas yang berasingan.</div>' +
         places + '<hr style="border-color:#64748b"><b>TEMPAT DI ' + currentZoneName + '</b>' +
         (localPlaces || '<div style="padding:8px">Tiada tempat ditanda di sini.</div>');
     } else {
@@ -586,7 +585,8 @@
         '<div style="padding:10px;margin:6px 0;border-radius:9px;background:#263449">🧭 <b>Teroka ' + currentZoneName + '</b><div style="font-size:12px;color:#cbd5e1">Kenali kawasan dan cari lokasi menarik.</div></div>' +
         '<div style="padding:10px;margin:6px 0;border-radius:9px;background:#263449">🗣️ <b>Berkenalan dengan NPC</b><div style="font-size:12px;color:#cbd5e1">Dekati watak untuk mula berbual.</div></div>' +
         '<div style="padding:10px;margin:6px 0;border-radius:9px;background:#263449">🏠 <b>Masuk bangunan</b><div style="font-size:12px;color:#cbd5e1">Cari pintu dan cuba interaksi.</div></div>' +
-        '<div style="padding:10px;margin:6px 0;border-radius:9px;background:#263449">🗺️ <b>Lawat kawasan lain</b><div style="font-size:12px;color:#cbd5e1">Ikut papan tanda ke Pasar, Kampung, Ladang atau Pelabuhan.</div></div>';
+        '<div style="padding:10px;margin:6px 0;border-radius:9px;background:#263449">🗺️ <b>Dunia utama</b><div style="font-size:12px;color:#cbd5e1">Kota, Kampung, Ladang Pisang & Kelapa, Bazar dan Hutan.</div></div>' +
+        '<div style="padding:10px;margin:6px 0;border-radius:9px;background:#263449">🌀 <b>Map portal</b><div style="font-size:12px;color:#cbd5e1">Air Terjun, Pasar Besar, Pelabuhan Ikan dan Jeti Sungai.</div></div>';
     }
   }
   viewButton.addEventListener("click", () => {
@@ -704,6 +704,9 @@
     if (currentInterior) {
       player.position.x = BABYLON.Scalar.Clamp(player.position.x, currentInterior.x - 3.35, currentInterior.x + 3.35);
       player.position.z = BABYLON.Scalar.Clamp(player.position.z, currentInterior.z - 3.0, currentInterior.z + 2.7);
+    } else if (movementZone.group === "utama") {
+      player.position.x = BABYLON.Scalar.Clamp(player.position.x, -84, 84);
+      player.position.z = BABYLON.Scalar.Clamp(player.position.z, -84, 84);
     } else {
       player.position.x = BABYLON.Scalar.Clamp(player.position.x, movementZone.x - 24, movementZone.x + 24);
       player.position.z = BABYLON.Scalar.Clamp(player.position.z, movementZone.z - 24, movementZone.z + 24);
