@@ -7,6 +7,4 @@ html,body{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans
 #status{margin-top:5px;font-size:12px;line-height:1.35}
 .hint{margin-top:4px;font-size:11px;line-height:1.3;color:#e5e7eb}
 button{font-family:inherit;cursor:pointer;touch-action:manipulation}
-#joystick{position:fixed;left:20px;bottom:24px;width:112px;height:112px;border:2px solid #ffffff80;border-radius:50%;background:#11182788;place-items:center;z-index:20;touch-action:none}
-#joystick-stick{width:46px;height:46px;border-radius:50%;background:#ef4444;border:2px solid #fff;box-shadow:0 2px 8px #0008}
 @media(orientation:portrait){#hud{right:70px;max-width:calc(100vw - 88px)}}
