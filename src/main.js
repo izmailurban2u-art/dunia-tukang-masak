@@ -120,22 +120,37 @@
 
   const buildingColliders = [];
   const buildingActions = [];
+  // Semua ukuran bangunan menggunakan unit meter dengan tiga kelas saiz yang konsisten.
   function makeBuilding(name, x, z, color, label, width = 4, height = 3, depth = 4, actionType = "public") {
+    const requestedWidth = width;
+    if (requestedWidth >= 12) {
+      width = 14; height = 5.5; depth = 10; // bangunan utama / dewan besar
+    } else if (actionType === "food") {
+      width = 5.2; height = 3.4; depth = 4.8; // gerai makan
+    } else if (requestedWidth >= 8) {
+      width = 10; height = 5.5; depth = 8; // bangunan awam / dewan kawasan
+    } else {
+      width = 7.5; height = 4.5; depth = 6.5; // kedai dan rumah biasa
+    }
     const building = BABYLON.MeshBuilder.CreateBox(name, { width, height, depth }, scene);
     building.position.set(x, height / 2, z);
     buildingColliders.push({ x, z, halfWidth: width / 2 + 0.55, halfDepth: depth / 2 + 0.55 });
-    const action = { name: label, x, z, exitX: x, exitZ: z - depth / 2 - 3.8, radius: Math.max(width, depth) / 2 + 2.8, type: actionType, mesh: building, visuals: [building] };
+    const action = { name: label, x, z, width, height, depth, exitX: x, exitZ: z - depth / 2 - 3.8, radius: Math.max(width, depth) / 2 + 2.8, type: actionType, mesh: building, visuals: [building] };
     const material = new BABYLON.StandardMaterial(name + "Mat", scene);
     material.diffuseColor = color;
     building.material = material;
-    const sign = BABYLON.MeshBuilder.CreateBox(name + "Sign", { width: 2.8, height: 0.55, depth: 0.12 }, scene);
-    sign.position.set(x, height * 0.78, z - depth / 2 - 0.06);
+    const signWidth = Math.min(width * 0.78, Math.max(4.2, label.length * 0.34));
+    const signHeight = 0.7;
+    const signY = height * 0.78;
+    const signZ = z - depth / 2 - 0.06;
+    const sign = BABYLON.MeshBuilder.CreateBox(name + "Sign", { width: signWidth, height: signHeight, depth: 0.12 }, scene);
+    sign.position.set(x, signY, signZ);
     const signMat = new BABYLON.StandardMaterial(name + "SignMat", scene);
     signMat.diffuseColor = new BABYLON.Color3(0.98, 0.82, 0.22);
     sign.material = signMat;
-    const plane = BABYLON.MeshBuilder.CreatePlane(name + "Text", { width: 2.5, height: 0.4 }, scene);
-    plane.position.set(x, height * 0.78, z - depth / 2 - 0.14);
-    const texture = new BABYLON.DynamicTexture(name + "Texture", { width: 512, height: 128 }, scene);
+    const plane = BABYLON.MeshBuilder.CreatePlane(name + "Text", { width: signWidth - 0.35, height: 0.5 }, scene);
+    plane.position.set(x, signY, signZ - 0.08);
+    const texture = new BABYLON.DynamicTexture(name + "Texture", { width: 768, height: 128 }, scene);
     texture.drawText(label, null, 88, "bold 64px Arial", "#202020", "transparent", true);
     const textMat = new BABYLON.StandardMaterial(name + "TextMat", scene);
     textMat.diffuseTexture = texture;
@@ -159,7 +174,7 @@
 
   // Setiap kawasan diberi mercu tanda dan warna suasana tersendiri.
   makeBuilding("market-hall", 58, -7, new BABYLON.Color3(0.25, 0.42, 0.72), "BAZAR MAKAN", 8, 4, 6);
-  makeBuilding("market-stall", 65, 8, new BABYLON.Color3(0.72, 0.42, 0.18), "GERAI", 5, 3, 5, "food");
+  makeBuilding("market-stall", 76, -8, new BABYLON.Color3(0.72, 0.42, 0.18), "GERAI", 5, 3, 5, "food");
   // Food bazaar: deretan gerai kecil tepi jalan.
   const bazaarStalls = [
     { x: 51, z: 13, label: "BURGER" },
@@ -209,17 +224,17 @@
 
   function makeBazaarCanopy(name, x, z, color) {
     const roof = BABYLON.MeshBuilder.CreateBox(name + "-roof", {
-      width: 4.9, height: 0.18, depth: 4.2
+      width: 5.8, height: 0.2, depth: 5.2
     }, scene);
-    roof.position.set(x, 3.05, z);
+    roof.position.set(x, 3.75, z);
     const roofMat = new BABYLON.StandardMaterial(name + "-roof-mat", scene);
     roofMat.diffuseColor = color;
     roof.material = roofMat;
-    [[-2.2,-1.8],[2.2,-1.8],[-2.2,1.8],[2.2,1.8]].forEach((offset, i) => {
+    [[-2.6,-2.3],[2.6,-2.3],[-2.6,2.3],[2.6,2.3]].forEach((offset, i) => {
       const post = BABYLON.MeshBuilder.CreateCylinder(name + "-post-" + i, {
-        height: 2.9, diameter: 0.13, tessellation: 6
+        height: 3.5, diameter: 0.13, tessellation: 6
       }, scene);
-      post.position.set(x + offset[0], 1.45, z + offset[1]);
+      post.position.set(x + offset[0], 1.75, z + offset[1]);
       const postMat = new BABYLON.StandardMaterial(name + "-post-mat-" + i, scene);
       postMat.diffuseColor = new BABYLON.Color3(0.28, 0.20, 0.13);
       post.material = postMat;
