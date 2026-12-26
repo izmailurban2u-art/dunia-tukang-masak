@@ -342,6 +342,8 @@
 
   function enterBuilding(action) {
     if (!action || action.type === "food") return;
+    moveTarget = null;
+    movePath = [];
     currentInterior = action;
     // Asingkan ruang dalaman daripada dunia luar supaya bangunan tidak bertindih dengan map.
     scene.meshes.forEach(mesh => {
@@ -368,6 +370,8 @@
   function leaveBuilding() {
     if (!currentInterior) return;
     const action = currentInterior;
+    moveTarget = null;
+    movePath = [];
     clearInterior();
     action.visuals.forEach(mesh => { mesh.isVisible = true; });
     player.position.set(action.exitX, 0.9, action.exitZ);
@@ -521,6 +525,8 @@
       if (!nearbyPortal) return;
       const destination = zones[nearbyPortal.target];
       if (!destination) return;
+      moveTarget = null;
+      movePath = [];
       player.position.x = destination.x + nearbyPortal.spawn.x;
       player.position.z = destination.z + nearbyPortal.spawn.z;
       currentZoneKey = nearbyPortal.target;
