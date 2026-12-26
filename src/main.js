@@ -3,8 +3,6 @@
 
   const canvas = document.getElementById("game-canvas");
   const status = document.getElementById("status");
-  const joystick = document.getElementById("joystick");
-  const stick = document.getElementById("joystick-stick");
   window.addEventListener("error", event => {
     if (status) status.textContent = "Ralat game: " + (event.message || "fungsi 3D gagal");
   });
@@ -20,7 +18,6 @@
   try {
     engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true });
   } catch (error) {
-    joystick.style.display = "grid";
     status.textContent = "Telefon tidak dapat memulakan grafik 3D. Cuba buka game melalui Chrome.";
     console.error("Babylon engine error:", error);
     return;
@@ -708,45 +705,6 @@
   }
 
   const keys = Object.create(null);
-  const joystickAxis = { x: 0, y: 0 };
-  let joystickPointer = null;
-  const maxTravel = 36;
-
-  function moveJoystick(event) {
-    const rect = joystick.getBoundingClientRect();
-    const centerX = rect.left + rect.width / 2;
-    const centerY = rect.top + rect.height / 2;
-    let dx = event.clientX - centerX;
-    let dy = event.clientY - centerY;
-    const distance = Math.hypot(dx, dy);
-    if (distance > maxTravel) {
-      dx = dx / distance * maxTravel;
-      dy = dy / distance * maxTravel;
-    }
-    joystickAxis.x = dx / maxTravel;
-    joystickAxis.y = dy / maxTravel;
-    stick.style.transform = "translate(" + dx + "px, " + dy + "px)";
-  }
-
-  joystick.addEventListener("pointerdown", event => {
-    event.preventDefault();
-    joystickPointer = event.pointerId;
-    joystick.setPointerCapture(event.pointerId);
-    moveJoystick(event);
-  });
-  joystick.addEventListener("pointermove", event => {
-    if (event.pointerId === joystickPointer) moveJoystick(event);
-  });
-  function releaseJoystick(event) {
-    if (event.pointerId !== joystickPointer) return;
-    joystickPointer = null;
-    joystickAxis.x = 0;
-    joystickAxis.y = 0;
-    stick.style.transform = "translate(0, 0)";
-  }
-  joystick.addEventListener("pointerup", releaseJoystick);
-  joystick.addEventListener("pointercancel", releaseJoystick);
-
   window.addEventListener("keydown", e => { keys[e.key.toLowerCase()] = true; });
   window.addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
 
@@ -1064,9 +1022,7 @@
     if (keys.s || keys.arrowdown) z += 1;
     if (keys.a || keys.arrowleft) x -= 1;
     if (keys.d || keys.arrowright) x += 1;
-    x += joystickAxis.x;
-    z += joystickAxis.y;
-    const manualInput = Math.abs(x) > 0.12 || Math.abs(z) > 0.12;
+    const manualInput = x !== 0 || z !== 0;
     if (!manualInput && moveTarget && movePath.length) {
       const waypoint = movePath[0];
       const dx = waypoint.x - player.position.x;
