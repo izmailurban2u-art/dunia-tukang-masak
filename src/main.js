@@ -384,11 +384,13 @@
     zoneKeys.forEach(key=>{const q=zones[key],d=Math.hypot(x-q.x,z-q.z);if(d<dist){dist=d;best=key;}});
     return best;
   }
+  let mapLabelsVisible = false;
   function applyActiveMap() {
     const center=zones[currentZoneKey], group=center.group;
     scene.meshes.forEach(mesh=>{
       if(mesh===player||mesh===head||mesh.name==="world-ground"||mesh.name.startsWith("interior-")){mesh.isVisible=mesh.name!=="world-ground";return;}
-      mesh.isVisible=zones[nearestZoneKeyAt(mesh.position.x,mesh.position.z)].group===group;
+      const sameGroup = zones[nearestZoneKeyAt(mesh.position.x,mesh.position.z)].group===group;
+      mesh.isVisible = sameGroup && (!mesh.metadata || !mesh.metadata.isMapLabel || mapLabelsVisible);
     });
     camera.target.set(center.x,1.4,center.z);
   }
@@ -547,51 +549,68 @@
   window.addEventListener("keydown", e => { keys[e.key.toLowerCase()] = true; });
   window.addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
 
-  // Paparan mata: peta penuh atau senarai aktiviti, tanpa mini map.
+  // Ikon mata: paparkan label lokasi terus di atas kawasan dan bangunan.
+  const mapLabelMeshes = [];
+  function makeMapLabel(name, label, x, y, z, width) {
+    const plane = BABYLON.MeshBuilder.CreatePlane("map-label-" + name, {
+      width: width || Math.max(4.2, Math.min(10, label.length * 0.22)),
+      height: 1.35
+    }, scene);
+    plane.position.set(x, y, z);
+    plane.billboardMode = BABYLON.Mesh.BILLBOARDMODE_ALL;
+    plane.isPickable = false;
+    plane.metadata = { isMapLabel: true };
+    const texture = new BABYLON.DynamicTexture("map-label-texture-" + name, {
+      width: 1024, height: 180
+    }, scene);
+    texture.hasAlpha = true;
+    texture.drawText(label, null, 122, "bold 82px Arial", "#ffffff", "#14213ddd", true);
+    const material = new BABYLON.StandardMaterial("map-label-material-" + name, scene);
+    material.diffuseTexture = texture;
+    material.emissiveColor = new BABYLON.Color3(1, 1, 1);
+    material.backFaceCulling = false;
+    material.disableLighting = true;
+    plane.material = material;
+    plane.isVisible = false;
+    mapLabelMeshes.push(plane);
+  }
+
+  Object.entries(zones).forEach(([key, zone]) => {
+    makeMapLabel("zone-" + key, zone.name, zone.x, 8, zone.z, Math.max(7, zone.name.length * 0.24));
+  });
+  buildingActions.forEach((item, index) => {
+    const top = item.mesh.position.y * 2;
+    makeMapLabel("building-" + index, item.name, item.x, top + 2.1, item.z,
+      Math.max(4.2, Math.min(8.5, item.name.length * 0.22)));
+  });
+  [
+    ["jalan-utama", "JALAN RAYA UTAMA", 0, 1.4, -1, 7.5],
+    ["jalan-kampung", "JALAN KE KAMPUNG", 0, 1.4, -32, 7],
+    ["jalan-ladang", "JALAN KE LADANG", 0, 1.4, 32, 7],
+    ["jalan-bazar", "JALAN KE BAZAR", 32, 1.4, 0, 6.5],
+    ["jalan-hutan", "JALAN KE HUTAN", -32, 1.4, 0, 6.5]
+  ].forEach(args => makeMapLabel(...args));
+
   const viewButton = document.createElement("button");
   viewButton.type = "button";
   viewButton.textContent = "👁️";
+  viewButton.setAttribute("aria-label", "Papar label lokasi");
   Object.assign(viewButton.style, {
     position: "fixed", top: "58px", right: "14px", zIndex: "40",
     border: "2px solid #fff", borderRadius: "50%", width: "48px", height: "48px",
     background: "#172554", color: "#fff", fontSize: "22px", fontWeight: "900"
   });
   document.getElementById("game-shell").appendChild(viewButton);
-  const viewPanel = document.createElement("section");
-  Object.assign(viewPanel.style, {
-    position: "fixed", top: "116px", right: "12px", zIndex: "39",
-    width: "min(310px, calc(100vw - 24px))", maxHeight: "min(62vh, 430px)",
-    overflowY: "auto", padding: "14px", border: "2px solid #fff",
-    borderRadius: "16px", background: "rgba(15,23,42,.94)", color: "#fff",
-    boxShadow: "0 5px 20px #0009", fontFamily: "system-ui,sans-serif"
-  });
-  document.getElementById("game-shell").appendChild(viewPanel);
-  let mapViewOpen = false;
-  function renderViewPanel() {
-    if (!mapViewOpen) { viewPanel.style.display = "none"; return; }
-    viewPanel.style.display = "block";
-    if (mapViewOpen) {
-      const mainPlaces=Object.values(zones).filter(zone=>zone.group==="utama").map(zone=>'<div style="padding:8px;margin:4px 0;border-radius:8px;background:'+(zone.name===currentZoneName?'#854d0e':'#263449')+'"><b>'+zone.name+'</b>'+(zone.name===currentZoneName?' · LOKASI ANDA':'')+'</div>').join("");
-      const portalPlaces=Object.values(zones).filter(zone=>zone.group.startsWith("portal-")).map(zone=>'<div style="padding:8px;margin:4px 0;border-radius:8px;background:#263449">🌀 '+zone.name+'</div>').join("");
-      const places='<b>DUNIA UTAMA</b>'+mainPlaces+'<hr style="border-color:#64748b"><b>MAP PORTAL</b>'+portalPlaces;
-      const localPlaces = buildingActions
-        .filter(item => Math.hypot(item.x - zones[currentZoneKey].x,
-          item.z - zones[currentZoneKey].z) < 30)
-        .map(item => '<div style="padding:6px 8px;color:#e5e7eb">📍 ' + item.name + '</div>')
-        .join("");
-      viewPanel.innerHTML = '<b style="font-size:16px">PETA DUNIA</b>' +
-        '<div style="font-size:11px;color:#cbd5e1;margin:4px 0 10px">Daerah utama bersambung dalam satu dunia. Portal membuka map khas yang berasingan.</div>' +
-        places + '<hr style="border-color:#64748b"><b>TEMPAT DI ' + currentZoneName + '</b>' +
-        (localPlaces || '<div style="padding:8px">Tiada tempat ditanda di sini.</div>');
-    }
-  }
   viewButton.addEventListener("click", () => {
-    mapViewOpen = !mapViewOpen;
-    viewButton.textContent = mapViewOpen ? "✕" : "👁️";
-    renderViewPanel();
-    viewPanel.style.display = mapViewOpen ? "block" : "none";
+    mapLabelsVisible = !mapLabelsVisible;
+    const activeGroup = zones[currentZoneKey].group;
+    mapLabelMeshes.forEach(label => {
+      const labelGroup = zones[nearestZoneKeyAt(label.position.x, label.position.z)].group;
+      label.isVisible = mapLabelsVisible && labelGroup === activeGroup;
+    });
+    viewButton.textContent = mapLabelsVisible ? "✕" : "👁️";
+    viewButton.setAttribute("aria-label", mapLabelsVisible ? "Sembunyikan label lokasi" : "Papar label lokasi");
   });
-  renderViewPanel();
 
   const activePointers = new Map();
   let pinchStartDistance = 0;
@@ -671,8 +690,10 @@
   }
 
   applyActiveMap();
-  const speed = 0.12;
+  const walkSpeed = 2.6; // unit sesaat; pergerakan konsisten pada telefon dan PC.
   engine.runRenderLoop(() => {
+    const deltaSeconds = Math.min(engine.getDeltaTime() / 1000, 0.05);
+    const step = walkSpeed * deltaSeconds;
     let x = 0;
     let z = 0;
     if (keys.w || keys.arrowup) z -= 1;
@@ -690,8 +711,8 @@
       const length = Math.hypot(x, z);
       x /= Math.max(1, length);
       z /= Math.max(1, length);
-      const nextX = player.position.x + x * speed;
-      const nextZ = player.position.z + z * speed;
+      const nextX = player.position.x + x * step;
+      const nextZ = player.position.z + z * step;
       if (currentInterior || !collidesWithBuilding(nextX, player.position.z)) player.position.x = nextX;
       if (currentInterior || !collidesWithBuilding(player.position.x, nextZ)) player.position.z = nextZ;
       player.rotation.y = Math.atan2(x, z);
