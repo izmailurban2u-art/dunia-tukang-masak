@@ -208,6 +208,7 @@
     const crownMat = new BABYLON.StandardMaterial(name + "-crown-mat", scene);
     crownMat.diffuseColor = new BABYLON.Color3(0.16, 0.40, 0.19);
     crown.material = crownMat;
+    buildingColliders.push({ x, z, halfWidth: 0.48 * scale, halfDepth: 0.48 * scale });
   }
 
   function makeCropRow(name, x, z, count, spacing = 1.25) {
@@ -508,16 +509,16 @@
   });
   // Portal Air Terjun & Rekreasi: air terjun dan empat lot niaga kosong.
   const wf=zones.airterjun;
-  const pool=BABYLON.MeshBuilder.CreateGround("airterjun-pool",{width:25,height:34},scene);pool.position.set(wf.x+2,0.045,wf.z+2);
+  const pool=BABYLON.MeshBuilder.CreateGround("airterjun-pool",{width:25,height:18},scene);pool.position.set(wf.x+2,0.045,wf.z-4);buildingColliders.push({x:wf.x+2,z:wf.z-4,halfWidth:12.55,halfDepth:9.05});
   const waterMat=new BABYLON.StandardMaterial("airterjun-water-mat",scene);waterMat.diffuseColor=new BABYLON.Color3(0.12,0.48,0.68);waterMat.alpha=0.9;pool.material=waterMat;
-  const cliff=BABYLON.MeshBuilder.CreateBox("airterjun-cliff",{width:18,height:8,depth:5},scene);cliff.position.set(wf.x+3,4,wf.z-14);const rockMat=new BABYLON.StandardMaterial("airterjun-rock-mat",scene);rockMat.diffuseColor=new BABYLON.Color3(0.36,0.39,0.34);cliff.material=rockMat;
+  const cliff=BABYLON.MeshBuilder.CreateBox("airterjun-cliff",{width:18,height:8,depth:5},scene);cliff.position.set(wf.x+3,4,wf.z-14);buildingColliders.push({x:wf.x+3,z:wf.z-14,halfWidth:9.55,halfDepth:3.05});const rockMat=new BABYLON.StandardMaterial("airterjun-rock-mat",scene);rockMat.diffuseColor=new BABYLON.Color3(0.36,0.39,0.34);cliff.material=rockMat;
   const fall=BABYLON.MeshBuilder.CreateBox("airterjun-fall",{width:7,height:7,depth:0.45},scene);fall.position.set(wf.x+3,4.4,wf.z-10.8);fall.material=waterMat;
   [-17,-8,1,10].forEach((x,i)=>{const pad=BABYLON.MeshBuilder.CreateGround("lot-niaga-"+i,{width:7,height:6},scene);pad.position.set(wf.x+x,0.08,wf.z+10);const pm=new BABYLON.StandardMaterial("lot-niaga-mat-"+i,scene);pm.diffuseColor=new BABYLON.Color3(0.72,0.62,0.40);pad.material=pm;});
   // Pasar Besar dan Pelabuhan Ikan ialah lokasi membeli bekalan sahaja.
   makeBuilding("pasar-besar-hall",zones.pasarbesar.x,zones.pasarbesar.z-5,new BABYLON.Color3(0.62,0.42,0.20),"PASAR BESAR",14,5,10);
   makeBuilding("pelabuhan-ikan-hall",zones.pelabuhanikan.x,zones.pelabuhanikan.z-5,new BABYLON.Color3(0.22,0.45,0.58),"BELI IKAN",13,4,9);
   // Jeti Sungai menyediakan lokasi memancing ikan sungai.
-  const river=BABYLON.MeshBuilder.CreateGround("jeti-sungai-water",{width:15,height:42},scene);river.position.set(zones.jetisungai.x+8,0.045,zones.jetisungai.z);const rm=new BABYLON.StandardMaterial("jeti-sungai-water-mat",scene);rm.diffuseColor=new BABYLON.Color3(0.12,0.43,0.58);rm.alpha=0.9;river.material=rm;
+  const river=BABYLON.MeshBuilder.CreateGround("jeti-sungai-water",{width:15,height:42},scene);river.position.set(zones.jetisungai.x+8,0.045,zones.jetisungai.z);buildingColliders.push({x:zones.jetisungai.x+8,z:zones.jetisungai.z,halfWidth:7.2,halfDepth:20.5});const rm=new BABYLON.StandardMaterial("jeti-sungai-water-mat",scene);rm.diffuseColor=new BABYLON.Color3(0.12,0.43,0.58);rm.alpha=0.9;river.material=rm;
   const jetty=BABYLON.MeshBuilder.CreateBox("jeti-sungai-platform",{width:5,height:0.35,depth:18},scene);jetty.position.set(zones.jetisungai.x,0.28,zones.jetisungai.z);const jm=new BABYLON.StandardMaterial("jeti-sungai-platform-mat",scene);jm.diffuseColor=new BABYLON.Color3(0.43,0.29,0.16);jetty.material=jm;
 
   if (enterButton) {
