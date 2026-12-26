@@ -867,10 +867,13 @@
       return;
     }
     const point = pick.pickedPoint;
+    const tapBounds = center.group === "utama"
+      ? { minX: -84, maxX: 84, minZ: -84, maxZ: 84 }
+      : { minX: center.x - 23, maxX: center.x + 23, minZ: center.z - 23, maxZ: center.z + 23 };
     setMoveTarget(new BABYLON.Vector3(
-      BABYLON.Scalar.Clamp(point.x, center.x - 23, center.x + 23),
+      BABYLON.Scalar.Clamp(point.x, tapBounds.minX, tapBounds.maxX),
       0.9,
-      BABYLON.Scalar.Clamp(point.z, center.z - 23, center.z + 23)
+      BABYLON.Scalar.Clamp(point.z, tapBounds.minZ, tapBounds.maxZ)
     ));
   }
   canvas.addEventListener("pointerup", finishCanvasPointer);
