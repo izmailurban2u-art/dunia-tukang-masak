@@ -55,7 +55,20 @@
           finished = true;
           script.remove();
           index++;
+          if ("serviceWorker" in navigator && location.protocol !== "file:") {
+        var engineStarted = false;
+        function startEngine() {
+          if (engineStarted) return;
+          engineStarted = true;
           loadEngine();
+        }
+        Promise.race([
+          navigator.serviceWorker.ready,
+          new Promise(function (resolve) { setTimeout(resolve, 1800); })
+        ]).then(startEngine).catch(startEngine);
+      } else {
+        loadEngine();
+      }
         }, 12000);
         script.src = sources[index];
         script.onload = function () {
