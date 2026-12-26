@@ -888,6 +888,26 @@
     );
   }
 
+  // Kawasan utama dibuka sebagai petak boleh jalan; tanah simpanan di luarnya dikunci.
+  // Lorong penghubung mengekalkan sambungan jalan antara Kota dan empat kawasan utama.
+  const mainWalkZones = ["kota", "kampung", "ladang", "bazar", "hutan"];
+  function isWalkableArea(x, z, group = zones[currentZoneKey].group) {
+    if (group !== "utama") {
+      const zone = zones[currentZoneKey];
+      return x >= zone.x - 24 && x <= zone.x + 24 &&
+        z >= zone.z - 24 && z <= zone.z + 24;
+    }
+    const insideZone = mainWalkZones.some(key => {
+      const zone = zones[key];
+      return Math.abs(x - zone.x) <= 25 && Math.abs(z - zone.z) <= 25;
+    });
+    if (insideZone) return true;
+    const connectorHalfWidth = 3.5;
+    const northSouth = Math.abs(x) <= connectorHalfWidth && z >= -33 && z <= 33;
+    const eastWest = Math.abs(z) <= connectorHalfWidth && x >= -33 && x <= 33;
+    return northSouth || eastWest;
+  }
+
   // Cari titik masuk/keluar yang benar-benar bebas daripada collider dan sempadan map.
   function findSafeWalkPosition(x, z, zoneKey) {
     const zone = zones[zoneKey];
@@ -896,7 +916,7 @@
     const maxX = zone.group === "utama" ? 84 : zone.x + 24;
     const minZ = zone.group === "utama" ? -84 : zone.z - 24;
     const maxZ = zone.group === "utama" ? 84 : zone.z + 24;
-    const isFree = (px, pz) => px >= minX && px <= maxX && pz >= minZ && pz <= maxZ && !collidesWithBuilding(px, pz);
+    const isFree = (px, pz) => isWalkableArea(px, pz, zone.group) && !collidesWithBuilding(px, pz);
     if (isFree(x, z)) return new BABYLON.Vector3(x, 0.9, z);
     const step = 0.75;
     for (let ring = 1; ring <= 16; ring++) {
@@ -947,24 +967,28 @@
       blocked = new Uint8Array(total);
       for (let z = 0; z < rows; z++) {
         for (let x = 0; x < cols; x++) {
-          if (collidesWithBuilding(worldX(x), worldZ(z))) blocked[toId(x, z)] = 1;
+          if (!isWalkableArea(worldX(x), worldZ(z), zone.group) ||
+              collidesWithBuilding(worldX(x), worldZ(z))) blocked[toId(x, z)] = 1;
         }
       }
       walkGridCache.set(cacheKey, blocked);
     }
+    // Jika sasaran berada di tanah simpanan, pilih sempadan boleh jalan yang paling hampir.
     const nearestFree = point => {
       const c = toCell(point.x, point.z);
       if (!blocked[toId(c.x, c.z)]) return c;
-      for (let radius = 1; radius <= 6; radius++) {
-        for (let dz = -radius; dz <= radius; dz++) {
-          for (let dx = -radius; dx <= radius; dx++) {
-            if (Math.max(Math.abs(dx), Math.abs(dz)) !== radius) continue;
-            const x = c.x + dx, z = c.z + dz;
-            if (x >= 0 && x < cols && z >= 0 && z < rows && !blocked[toId(x, z)]) return { x, z };
+      let best = null, bestDistance = Infinity;
+      for (let z = 0; z < rows; z++) {
+        for (let x = 0; x < cols; x++) {
+          if (blocked[toId(x, z)]) continue;
+          const distance = (worldX(x) - point.x) ** 2 + (worldZ(z) - point.z) ** 2;
+          if (distance < bestDistance) {
+            bestDistance = distance;
+            best = { x, z };
           }
         }
       }
-      return null;
+      return best;
     };
     const startCell = nearestFree(start);
     const goalCell = nearestFree(target);
@@ -1039,7 +1063,9 @@
       const samples = Math.max(2, Math.ceil(distance / 0.45));
       for (let i = 1; i < samples; i++) {
         const t = i / samples;
-        if (collidesWithBuilding(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t)) return false;
+        const x = a.x + (b.x - a.x) * t;
+        const z = a.z + (b.z - a.z) * t;
+        if (!isWalkableArea(x, z, zone.group) || collidesWithBuilding(x, z)) return false;
       }
       return true;
     };
@@ -1097,8 +1123,10 @@
       z /= Math.max(1, length);
       const nextX = player.position.x + x * step;
       const nextZ = player.position.z + z * step;
-      if (currentInterior || !collidesWithBuilding(nextX, player.position.z)) player.position.x = nextX;
-      if (currentInterior || !collidesWithBuilding(player.position.x, nextZ)) player.position.z = nextZ;
+      if (currentInterior || (isWalkableArea(nextX, player.position.z, zones[currentZoneKey].group) &&
+          !collidesWithBuilding(nextX, player.position.z))) player.position.x = nextX;
+      if (currentInterior || (isWalkableArea(player.position.x, nextZ, zones[currentZoneKey].group) &&
+          !collidesWithBuilding(player.position.x, nextZ))) player.position.z = nextZ;
       player.rotation.y = Math.atan2(x, z);
     }
     const movementZone = zones[currentZoneKey];
