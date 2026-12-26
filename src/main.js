@@ -990,7 +990,40 @@
       }
       return best;
     };
-    const startCell = nearestFree(start);
+    // Sambungkan kedudukan sebenar avatar kepada grid melalui laluan lurus yang bebas.
+    // Sel grid terdekat mungkin berada di seberang collider walaupun avatar sendiri tidak tersekat.
+    const startCellOrigin = toCell(start.x, start.z);
+    const startCellClear = cellPoint => {
+      const end = { x: worldX(cellPoint.x), z: worldZ(cellPoint.z) };
+      const distance = Math.hypot(end.x - start.x, end.z - start.z);
+      const samples = Math.max(2, Math.ceil(distance / 0.35));
+      for (let i = 1; i <= samples; i++) {
+        const t = i / samples;
+        const x = start.x + (end.x - start.x) * t;
+        const z = start.z + (end.z - start.z) * t;
+        if (!isWalkableArea(x, z, zone.group) || collidesWithBuilding(x, z)) return false;
+      }
+      return true;
+    };
+    let startCell = null, startCellDistance = Infinity;
+    for (let ring = 0; ring <= 6; ring++) {
+      for (let dz = -ring; dz <= ring; dz++) {
+        for (let dx = -ring; dx <= ring; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dz)) !== ring) continue;
+          const x = startCellOrigin.x + dx, z = startCellOrigin.z + dz;
+          if (x < 0 || x >= cols || z < 0 || z >= rows) continue;
+          const id = toId(x, z);
+          if (blocked[id]) continue;
+          const candidate = { x, z };
+          const distance = (worldX(x) - start.x) ** 2 + (worldZ(z) - start.z) ** 2;
+          if (distance < startCellDistance && startCellClear(candidate)) {
+            startCell = candidate;
+            startCellDistance = distance;
+          }
+        }
+      }
+      if (startCell) break;
+    }
     if (!startCell) return [];
     const startId = toId(startCell.x, startCell.z);
     // Cari sempadan paling hampir yang benar-benar boleh dicapai dari kedudukan avatar.
@@ -1097,6 +1130,7 @@
     let anchor = start;
     let index = 0;
     while (index < points.length) {
+      if (!clearLine(anchor, points[index])) return [];
       let farthest = index;
       for (let j = index + 1; j < points.length; j++) {
         if (!clearLine(anchor, points[j])) break;
