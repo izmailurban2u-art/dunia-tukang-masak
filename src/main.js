@@ -409,10 +409,16 @@
     const center=zones[currentZoneKey], group=center.group;
     scene.meshes.forEach(mesh=>{
       if(mesh===player||mesh===head||mesh.name==="world-ground"||mesh.name.startsWith("interior-")){mesh.isVisible=mesh.name!=="world-ground";return;}
+      if (mesh.metadata && mesh.metadata.isMapLabel) {
+        mesh.isVisible = false;
+        return;
+      }
       const sameGroup = zones[nearestZoneKeyAt(mesh.position.x,mesh.position.z)].group===group;
-      mesh.isVisible = sameGroup && (!mesh.metadata || !mesh.metadata.isMapLabel || mapLabelsVisible);
+      mesh.isVisible = sameGroup;
     });
     camera.target.set(center.x,1.4,center.z);
+    lastMapLabelState = "";
+    refreshMapLabels();
   }
   const portals = {
     KOTA: [
