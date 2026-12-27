@@ -361,6 +361,7 @@
   let nearbyNpc = null;
   let currentInterior = null;
   let interiorMeshes = [];
+  let savedExteriorCamera = null;
   const exitInteriorButton = document.createElement("button");
   exitInteriorButton.id = "exit-interior-button";
   exitInteriorButton.type = "button";
@@ -391,7 +392,25 @@
     if (!action || action.type === "food") return;
     moveTarget = null;
     movePath = [];
+    savedExteriorCamera = {
+      alpha: camera.alpha, beta: camera.beta, radius: camera.radius,
+      lowerRadiusLimit: camera.lowerRadiusLimit,
+      upperRadiusLimit: camera.upperRadiusLimit,
+      lowerBetaLimit: camera.lowerBetaLimit,
+      upperBetaLimit: camera.upperBetaLimit,
+      panX: cameraPanOffset.x, panZ: cameraPanOffset.z
+    };
     currentInterior = action;
+    // Tukar kamera ke paparan dekat di dalam bangunan, bukan kekalkan zoom peta luar.
+    cameraPanOffset.set(0, 0, 0);
+    camera.alpha = -Math.PI / 2;
+    camera.beta = 1.08;
+    camera.lowerBetaLimit = 0.9;
+    camera.upperBetaLimit = 1.25;
+    camera.lowerRadiusLimit = 9;
+    camera.upperRadiusLimit = 18;
+    camera.radius = 12;
+    camera.target.set(action.x, 1.35, action.z - 0.8);
     // Asingkan ruang dalaman daripada dunia luar supaya bangunan tidak bertindih dengan map.
     scene.meshes.forEach(mesh => {
       if (mesh !== player && mesh !== head) mesh.isVisible = false;
@@ -428,6 +447,19 @@
     action.visuals.forEach(mesh => { mesh.isVisible = true; });
     player.position.copyFrom(exitPosition);
     currentInterior = null;
+    if (savedExteriorCamera) {
+      camera.alpha = savedExteriorCamera.alpha;
+      camera.beta = savedExteriorCamera.beta;
+      camera.lowerRadiusLimit = savedExteriorCamera.lowerRadiusLimit;
+      camera.upperRadiusLimit = savedExteriorCamera.upperRadiusLimit;
+      camera.lowerBetaLimit = savedExteriorCamera.lowerBetaLimit;
+      camera.upperBetaLimit = savedExteriorCamera.upperBetaLimit;
+      camera.radius = BABYLON.Scalar.Clamp(
+        savedExteriorCamera.radius, camera.lowerRadiusLimit, camera.upperRadiusLimit
+      );
+      cameraPanOffset.set(savedExteriorCamera.panX, 0, savedExteriorCamera.panZ);
+      savedExteriorCamera = null;
+    }
     exitInteriorButton.style.display = "none";
     applyActiveMap();
     showTemporaryStatus("Kembali ke luar bangunan.", 3000);
