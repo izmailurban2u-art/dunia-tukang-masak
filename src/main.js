@@ -180,7 +180,6 @@
   makeBuilding("village-house", -5, zones.kampung.z, new BABYLON.Color3(0.62, 0.42, 0.22), "RUMAH", 5, 3, 5);
   makeBuilding("village-house-2", 8, zones.kampung.z - 7, new BABYLON.Color3(0.58, 0.36, 0.20), "KAMPUNG", 5, 3, 5);
   makeBuilding("farm-shed", 5, zones.ladang.z, new BABYLON.Color3(0.42, 0.55, 0.24), "LADANG", 7, 3, 6);
-  makeBuilding("forest-shelter", zones.hutan.x, 5, new BABYLON.Color3(0.40, 0.34, 0.24), "PONDOK HUTAN", 7, 3.2, 6);
   // Props kawasan: fungsi kecil boleh diguna semula tanpa kod khas setiap objek.
   function makeTree(name, x, z, scale = 1) {
     const trunk = BABYLON.MeshBuilder.CreateCylinder(name + "-trunk", {
@@ -199,6 +198,10 @@
     crown.material = crownMat;
     buildingColliders.push({ x, z, halfWidth: 0.48 * scale, halfDepth: 0.48 * scale });
   }
+
+  // Hutan dibina oleh modul berasingan supaya reka bentuknya boleh diubah tanpa mengusik portal.
+  if (!window.DTM_BUILD_FOREST) throw new Error("Modul Hutan belum dimuatkan.");
+  window.DTM_BUILD_FOREST({ BABYLON, scene, zones, buildingColliders });
 
   function makeCropRow(name, x, z, count, spacing = 1.25) {
     const mat = new BABYLON.StandardMaterial(name + "-mat", scene);
@@ -272,9 +275,6 @@
   [[-20,zones.ladang.z-10],[-16,zones.ladang.z-10],[-12,zones.ladang.z-10],[12,zones.ladang.z-10],[16,zones.ladang.z-10],[20,zones.ladang.z-10],[-20,zones.ladang.z+14],[-16,zones.ladang.z+14],[-12,zones.ladang.z+14],[12,zones.ladang.z+14],[16,zones.ladang.z+14],[20,zones.ladang.z+14]].forEach((p,i)=>makeBananaPlant("pisang-"+i,p[0],p[1],0.8));
   [[-22,zones.ladang.z],[22,zones.ladang.z],[-22,zones.ladang.z+20],[22,zones.ladang.z+20]].forEach((p,i)=>makeCoconutPalm("kelapa-"+i,p[0],p[1],0.82));
 
-  // HUTAN SIMPANAN: sengaja belum diteroka untuk pengembangan masa depan.
-  [[-249,-76],[-235,-78],[-219,-80],[-202,-76],[-249,-58],[-235,-58],[-215,-58],[-249,-38],[-235,-35],[-215,-39],[-202,-54],[-247,-18],[-233,-16],[-215,-20],[-249,4],[-235,10],[-215,18],[-249,30],[-235,35],[-215,42],[-247,62],[-229,70]].forEach((p,i)=>makeTree("hutan-simpan-"+i,p[0],p[1],1.05+(i%3)*0.12));
-  // Bahagian tengah hutan dibiarkan lapang sebagai tanah simpanan.
 
   // NPC asas untuk dicapai melalui sistem interaksi umum.
   const npcs = [];
