@@ -182,12 +182,12 @@
 
   const buildingColliders = [];
   const buildingActions = [];
-  // Saiz asas semua bangunan diseragamkan kepada satu petak grid 5m x 5m.
-  // Bangunan lebih besar nanti boleh dibesarkan mengikut bilangan petak yang dipilih.
+  // Grid 10m ialah rujukan lokasi sahaja. Footprint bangunan ikut dimensi yang diberi,
+  // jadi satu bangunan boleh merentasi beberapa petak tanpa mengikut bentuk petak grid.
   function makeBuilding(name, x, z, color, label, width = 5, height = 4.5, depth = 5, actionType = "public", exitSide = "south") {
-    width = 5;
-    height = 4.5;
-    depth = 5;
+    width = Math.max(1, Number(width) || 5);
+    height = Math.max(1, Number(height) || 4.5);
+    depth = Math.max(1, Number(depth) || 5);
     const building = BABYLON.MeshBuilder.CreateBox(name, { width, height, depth }, scene);
     building.position.set(x, height / 2, z);
     buildingColliders.push({ x, z, halfWidth: width / 2 + 0.55, halfDepth: depth / 2 + 0.55 });
