@@ -2,8 +2,10 @@
   "use strict";
 
   window.DTM_BUILD_FOREST = function ({ BABYLON, scene, zones, buildingColliders }) {
-    const center = zones.hutan;
-    if (!center) throw new Error("Zon Hutan tidak ditemui.");
+    const hutanZone = zones.hutan;
+    if (!hutanZone) throw new Error("Zon Hutan tidak ditemui.");
+    // Grid utama 550m: A1 ialah penjuru kiri atas. Hutan A1–M23.
+    const center = { x: hutanZone.x + 15, z: hutanZone.z - 160 };
 
     const color = (r, g, b) => new BABYLON.Color3(r, g, b);
     const material = (name, rgb, roughness = 1) => {
@@ -41,8 +43,11 @@
     };
 
     // Laluan tanah menghubungkan jalan utama dengan portal tanpa menutup ruang portal.
-    groundPatch("forest-portal-clearing", -19, 0, 10, 11, pathMat, 0.061);
-    const pathPoints = [[1, 0], [-3, -3.2], [-9, -4.1], [-15, -3.5], [-20, -1.1], [-22, 0]]
+    groundPatch("forest-portal-clearing", -55, -105, 18, 18, pathMat, 0.061);
+    const pathPoints = [
+      [-15, 160], [-15, 115], [-22, 90], [-12, 65], [-30, 38],
+      [-24, 12], [-42, -12], [-34, -38], [-50, -62], [-45, -85], [-55, -105]
+    ]
       .map(([x, z]) => at(x, z));
     const left = [], right = [];
     for (let i = 0; i < pathPoints.length; i++) {
@@ -198,44 +203,46 @@
       }
     }
 
-    // Lingkaran pokok di pinggir membingkai kawasan, tetapi ruang tengah kekal mudah diteroka.
+    // Taburan pokok menutup kawasan A1–M23, dengan ruang laluan dikekalkan.
     [
-      [-19, -19, 1.08], [-9, -21, 0.96], [2, -21, 1.12], [13, -19, 1.02],
-      [20, -13, 1.08], [-21, -12, 0.94], [-21, 13, 1.08], [-14, 20, 1.02],
-      [-3, 21, 1.12], [9, 20, 0.98], [19, 17, 1.08], [21, 7, 0.94],
-      [20, -6, 1.04], [-13, 12, 0.92], [8, 13, 1.06], [14, -13, 0.96],
-      [-7, -14, 1.02], [4, -13, 0.92]
+      [-59, -96, 1.05], [-38, -112, 1.02], [-12, -108, 1.12], [18, -110, 0.98], [55, -104, 1.08],
+      [-61, -72, 0.96], [-20, -78, 1.08], [12, -82, 0.94], [54, -72, 1.06],
+      [-57, -42, 1.08], [-15, -50, 0.98], [18, -48, 1.12], [57, -38, 1.02],
+      [-60, -5, 0.96], [-17, 2, 1.04], [15, 8, 0.96], [55, 4, 1.08],
+      [-56, 34, 1.08], [-12, 42, 1.02], [22, 38, 1.10], [57, 48, 0.98],
+      [-57, 76, 1.02], [-28, 100, 1.08], [18, 91, 0.96], [54, 91, 1.10],
+      [-48, 113, 0.98], [42, 115, 1.04]
     ].forEach((v, i) => broadleaf("forest-tree-" + i, v[0], v[1], v[2], i));
 
-    palm("forest-palm-1", 15, 3, 0.92);
-    palm("forest-palm-2", -7, 16, 0.82);
-    palm("forest-palm-3", 5, -19, 0.78);
+    palm("forest-palm-1", 43, -20, 0.92);
+    palm("forest-palm-2", -4, 73, 0.82);
+    palm("forest-palm-3", 38, 65, 0.78);
 
     [
-      [-16, -8, 0.9], [-12, 8, 0.85], [-5, 14, 0.9], [5, 12, 0.8],
-      [14, 10, 0.95], [17, -10, 0.82], [7, -16, 0.82], [-9, 17, 0.78]
+      [-43, -88, 0.9], [-26, -58, 0.85], [35, -88, 0.9], [42, -48, 0.8],
+      [-48, -22, 0.95], [36, -5, 0.82], [45, 32, 0.82], [-40, 83, 0.78]
     ].forEach((v, i) => bush("forest-bush-" + i, v[0], v[1], v[2]));
 
     [
-      [-17, 5], [-10, -17], [0, 17], [11, 7], [18, -17], [-4, 8], [12, -5]
+      [-44, -100], [-35, -30], [3, -96], [46, -58], [42, 18], [-45, 55], [28, 100]
     ].forEach((p, i) => fern("forest-fern-" + i, p[0], p[1], 0.8 + (i % 2) * 0.18));
 
     [[-18, -14], [-15, 14], [17, 13], [19, -2], [2, 18], [-5, -19]].forEach((p, i) =>
       rock("forest-rock-" + i, p[0], p[1], 0.75 + (i % 3) * 0.18)
     );
 
-    fallenLog("forest-fallen-log-1", 10, -7, 3.4, 0.25);
-    fallenLog("forest-fallen-log-2", -5, 17, 2.6, -0.45);
+    fallenLog("forest-fallen-log-1", 35, -30, 3.4, 0.25);
+    fallenLog("forest-fallen-log-2", -42, 56, 2.6, -0.45);
 
-    flowers("forest-flowers-yellow", 2, 8, 6, 0);
-    flowers("forest-flowers-white", 16, 5, 5, 1);
-    flowers("forest-flowers-pink", -12, 15, 5, 2);
+    flowers("forest-flowers-yellow", 12, 22, 6, 0);
+    flowers("forest-flowers-white", 44, 38, 5, 1);
+    flowers("forest-flowers-pink", -45, 92, 5, 2);
 
     // Papan kecil di pintu masuk; portal Jeti Sungai kekal diuruskan oleh main.js.
     const signPost = BABYLON.MeshBuilder.CreateCylinder("forest-trail-sign-post", {
       height: 1.8, diameter: 0.13, tessellation: 6
     }, scene);
-    const signAt = at(3.2, 5.2);
+    const signAt = at(-12, 151);
     signPost.position.set(signAt.x, 0.9, signAt.z);
     signPost.material = bark;
     const signBoard = BABYLON.MeshBuilder.CreateBox("forest-trail-sign-board", {
