@@ -83,6 +83,13 @@
   // Rangka jalan terperinci dibina oleh modul berasingan sebelum NPC/kenderaan.
   if (!window.DTM_BUILD_ROADS) throw new Error("Modul jalan belum dimuatkan.");
   window.DTM_BUILD_ROADS({ BABYLON, scene, zones });
+  const mainConnectorPaths = {
+    kampung: [[0,-22],[-12,-55],[-22,-90],[-18,-130],[-8,-165],[0,-200],[0,-225]],
+    ladang: [[0,22],[12,55],[22,90],[18,130],[8,165],[0,200],[0,225]],
+    bazar: [[22,0],[55,-12],[90,-22],[130,-18],[165,-8],[200,0],[225,0]],
+    hutan: [[-22,0],[-55,12],[-90,22],[-130,18],[-165,8],[-200,0],[-225,0]],
+    elite: [[21,-5],[25,-10],[30,-14],[34,-20],[37,-27],[40,-34],[43,-40],[46,-45]]
+  };
 
   const player = BABYLON.MeshBuilder.CreateBox("player", { width: 0.8, height: 1.8, depth: 0.6 }, scene);
   player.position.y = 0.9;
