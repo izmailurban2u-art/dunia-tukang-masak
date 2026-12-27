@@ -99,17 +99,25 @@
       }
       function loadGame() {
         status.textContent = "Enjin siap. Memuatkan modul dunia...";
-        var roads = document.createElement("script");
-        roads.src = "./src/road-network.js";
-        roads.onload = function () {
-          var game = document.createElement("script");
-          game.src = "./src/main.js";
-          game.onload = function () { status.textContent = "Dunia sedia."; };
-          game.onerror = function () { status.textContent = "Gagal memuatkan modul dunia."; };
-          document.body.appendChild(game);
-        };
-        roads.onerror = function () { status.textContent = "Gagal memuatkan modul jalan."; };
-        document.body.appendChild(roads);
+        // Resolve modul daripada lokasi index.html, bukan URL relatif halaman
+        // (lebih stabil pada GitHub Pages, subfolder dan ZIP yang diekstrak).
+        function loadLocalModule(path, onload, label) {
+          var script = document.createElement("script");
+          var url = new URL(path, document.baseURI);
+          url.searchParams.set("build", "road-pan-3");
+          script.src = url.href;
+          script.onload = onload;
+          script.onerror = function () {
+            status.textContent = "Gagal memuatkan " + label + ": " + url.pathname +
+              ". Pastikan folder src lengkap dan buka melalui pelayan web.";
+          };
+          document.body.appendChild(script);
+        }
+        loadLocalModule("src/road-network.js", function () {
+          loadLocalModule("src/main.js", function () {
+            status.textContent = "Dunia sedia.";
+          }, "modul dunia");
+        }, "modul jalan");
       }
       window.addEventListener("error", function (event) {
         status.textContent = "Ralat game: " + (event.message || "JavaScript gagal berjalan");
