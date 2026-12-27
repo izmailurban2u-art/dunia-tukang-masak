@@ -35,8 +35,9 @@
     "camera", -Math.PI / 4, 1.02, 42,
     new BABYLON.Vector3(0, 1, 0), scene
   );
-  camera.lowerRadiusLimit = 22;
-  camera.upperRadiusLimit = 105;
+  // Julat zum luas supaya keseluruhan peta 550m boleh dilihat dengan cubitan.
+  camera.lowerRadiusLimit = 18;
+  camera.upperRadiusLimit = 700;
   camera.radius = 58;
   camera.lowerBetaLimit = 1.02;
   camera.upperBetaLimit = 1.02;
@@ -942,21 +943,25 @@
       const distance = pointerDistance(pts[0], pts[1]);
       if (pinchStartDistance > 0) {
         camera.radius = BABYLON.Scalar.Clamp(
-          pinchStartRadius * pinchStartDistance / Math.max(1, distance), 22, 105
+          pinchStartRadius * pinchStartDistance / Math.max(1, distance),
+          camera.lowerRadiusLimit, camera.upperRadiusLimit
         );
       }
       return;
     }
     if (Math.hypot(event.clientX - point.startX, event.clientY - point.startY) > 8) {
       point.dragged = true;
-      // Seret satu jari hanya mengalihkan kamera; laluan avatar kekal berjalan.
-      const scale = camera.radius / Math.max(320, canvas.clientHeight) * 1.65;
-      const rightX = -Math.sin(camera.alpha);
-      const rightZ = Math.cos(camera.alpha);
-      const backX = Math.cos(camera.alpha);
-      const backZ = Math.sin(camera.alpha);
-      cameraPanOffset.x += -dx * scale * rightX + dy * scale * backX;
-      cameraPanOffset.z += -dx * scale * rightZ + dy * scale * backZ;
+      // Peta bergerak sehala dengan jari. Kira paksi daripada kamera sebenar,
+      // bukan alpha tetap, supaya seretan serong 45 darjah ikut arah sentuhan.
+      const worldPerPixel = (2 * camera.radius * Math.tan(camera.fov / 2)) /
+        Math.max(1, canvas.clientHeight);
+      const screenRight = camera.getDirection(BABYLON.Axis.X);
+      const screenUp = camera.getDirection(BABYLON.Axis.Y);
+      const upLength = Math.max(0.001, Math.hypot(screenUp.x, screenUp.z));
+      cameraPanOffset.x += -dx * worldPerPixel * screenRight.x -
+        dy * worldPerPixel * screenUp.x / upLength;
+      cameraPanOffset.z += -dx * worldPerPixel * screenRight.z -
+        dy * worldPerPixel * screenUp.z / upLength;
     }
   });
   function finishCanvasPointer(event) {
@@ -1000,7 +1005,10 @@
   canvas.addEventListener("pointerup", finishCanvasPointer);
   canvas.addEventListener("pointercancel", event => activePointers.delete(event.pointerId));
   canvas.addEventListener("wheel", event => {
-    camera.radius = BABYLON.Scalar.Clamp(camera.radius + event.deltaY * 0.035, 22, 105);
+    camera.radius = BABYLON.Scalar.Clamp(
+      camera.radius + event.deltaY * 0.035,
+      camera.lowerRadiusLimit, camera.upperRadiusLimit
+    );
   }, { passive: true });
 
   function collidesWithBuilding(x, z) {
