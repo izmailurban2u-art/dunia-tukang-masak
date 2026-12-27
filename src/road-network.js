@@ -171,6 +171,16 @@
       [21,-5,.16],[25,-10,.45],[30,-14,1.0],[34,-20,1.75],
       [37,-27,2.55],[40,-34,3.35],[43,-40,4.05],[46,-45,4.35]
     ];
+    // Laraskan aras jalan mengikut permukaan bukit supaya asfalt tidak tertanam
+    // di dalam mesh bukit pada selekoh bahagian tengah.
+    hillRoad.forEach(point => {
+      const dx=(point[0]-38)/17, dz=(point[1]+38)/15;
+      const inside=1-dx*dx-dz*dz;
+      if(inside>0){
+        const hillSurface=1.2+2.5*Math.sqrt(inside);
+        point[2]=Math.max(point[2]||0.16,hillSurface+0.24);
+      }
+    });
     makeRoad("jalan-bukit-elite",hillRoad,6.2,{centerLine:"yellow",drain:true,lamps:true,sample:2});
     // Pengadang rendah di tepi selekoh dan bahu keselamatan di bahagian tinggi.
     [[31,-17,1.9],[36,-25,3.3],[41,-33,4.35],[45,-41,4.35]].forEach((p,i)=>{
