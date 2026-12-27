@@ -46,21 +46,21 @@
   const light = new BABYLON.HemisphericLight("sun", new BABYLON.Vector3(0, 1, 0), scene);
   light.intensity = 0.9;
 
-  const ground = BABYLON.MeshBuilder.CreateGround("world-ground", { width: 190, height: 190 }, scene);
-  ground.isVisible = false; // Tapak asas dunia; daerah utama dipaparkan bersama.
+  const ground = BABYLON.MeshBuilder.CreateGround("world-ground", { width: 550, height: 550 }, scene);
+  ground.isVisible = true; // Tapak rumput utama 550m x 550m (30.25 hektar).
   const grass = new BABYLON.StandardMaterial("grass", scene);
   grass.diffuseColor = new BABYLON.Color3(0.28, 0.52, 0.25);
   ground.material = grass;
   const zones = {
     kota: { name: "KOTA", x: 0, z: 0, group: "utama" },
-    kampung: { name: "KAMPUNG", x: 0, z: -58, group: "utama" },
-    ladang: { name: "LADANG", x: 0, z: 58, group: "utama" },
-    bazar: { name: "BAZAR MAKAN-MAKAN", x: 58, z: 0, group: "utama" },
-    hutan: { name: "HUTAN", x: -58, z: 0, group: "utama" },
-    airterjun: { name: "AIR TERJUN & REKREASI", x: 250, z: 0, group: "portal-airterjun" },
-    pasarbesar: { name: "PASAR BESAR", x: 320, z: 0, group: "portal-pasarbesar" },
-    pelabuhanikan: { name: "PELABUHAN IKAN", x: 390, z: 0, group: "portal-pelabuhanikan" },
-    jetisungai: { name: "JETI SUNGAI", x: 460, z: 0, group: "portal-jetisungai" }
+    kampung: { name: "KAMPUNG", x: 0, z: -225, group: "utama" },
+    ladang: { name: "LADANG", x: 0, z: 225, group: "utama" },
+    bazar: { name: "BAZAR MAKAN-MAKAN", x: 225, z: 0, group: "utama" },
+    hutan: { name: "HUTAN", x: -225, z: 0, group: "utama" },
+    airterjun: { name: "AIR TERJUN & REKREASI", x: 650, z: 0, group: "portal-airterjun" },
+    pasarbesar: { name: "PASAR BESAR", x: 740, z: 0, group: "portal-pasarbesar" },
+    pelabuhanikan: { name: "PELABUHAN IKAN", x: 830, z: 0, group: "portal-pelabuhanikan" },
+    jetisungai: { name: "JETI SUNGAI", x: 920, z: 0, group: "portal-jetisungai" }
   };
   const zoneColors = [
     new BABYLON.Color3(0.34, 0.56, 0.29),
@@ -105,10 +105,10 @@
   // Laluan antara kawasan utama: berselekoh dan tidak semuanya melalui garis tengah.
   const zonePath = new BABYLON.Color3(0.42, 0.39, 0.31);
   const mainConnectorPaths = {
-    kampung: [[0,-22],[-4,-28],[-8,-35],[-6,-42],[0,-50]],
-    ladang: [[0,22],[5,28],[8,35],[6,42],[0,50]],
-    bazar: [[22,0],[28,-4],[35,-8],[42,-6],[50,0]],
-    hutan: [[-22,0],[-28,5],[-35,8],[-42,6],[-50,0]]
+    kampung: [[0,-22],[-12,-55],[-22,-90],[-18,-130],[-8,-165],[0,-200]],
+    ladang: [[0,22],[12,55],[22,90],[18,130],[8,165],[0,200]],
+    bazar: [[22,0],[55,-12],[90,-22],[130,-18],[165,-8],[200,0]],
+    hutan: [[-22,0],[-55,12],[-90,22],[-130,18],[-165,8],[-200,0]]
   };
   function makeCurvedRoad(name, points, width, color, y = 0.071) {
     const material = new BABYLON.StandardMaterial(name + "-mat", scene);
@@ -237,14 +237,14 @@
   makeBuilding("city-shop-se-2", 18, 11, new BABYLON.Color3(0.63, 0.35, 0.18), "KEDAI 8", 6, 4.2, 5);
 
   // Setiap kawasan diberi mercu tanda dan warna suasana tersendiri.
-  makeBuilding("market-hall", 58, -7, new BABYLON.Color3(0.25, 0.42, 0.72), "BAZAR MAKAN", 8, 4, 6);
-  makeBuilding("market-stall", 76, -8, new BABYLON.Color3(0.72, 0.42, 0.18), "GERAI", 5, 3, 5, "food");
+  makeBuilding("market-hall", zones.bazar.x, -7, new BABYLON.Color3(0.25, 0.42, 0.72), "BAZAR MAKAN", 8, 4, 6);
+  makeBuilding("market-stall", zones.bazar.x + 18, -8, new BABYLON.Color3(0.72, 0.42, 0.18), "GERAI", 5, 3, 5, "food");
   // Food bazaar: deretan gerai kecil tepi jalan.
   const bazaarStalls = [
-    { x: 51, z: 13, label: "BURGER" },
-    { x: 58, z: 13, label: "SATAY" },
-    { x: 65, z: 13, label: "NASI LEMAK" },
-    { x: 72, z: 13, label: "MINUMAN" }
+    { x: zones.bazar.x - 7, z: 13, label: "BURGER" },
+    { x: zones.bazar.x, z: 13, label: "SATAY" },
+    { x: zones.bazar.x + 7, z: 13, label: "NASI LEMAK" },
+    { x: zones.bazar.x + 14, z: 13, label: "MINUMAN" }
   ];
   bazaarStalls.forEach((stall, i) => {
     makeBuilding("bazaar-stall-" + i, stall.x, stall.z,
@@ -252,10 +252,10 @@
        new BABYLON.Color3(0.30,0.48,0.28), new BABYLON.Color3(0.22,0.40,0.62)][i],
       stall.label, 4.2, 2.7, 3.6, "food");
   });
-  makeBuilding("village-house", -5, -58, new BABYLON.Color3(0.62, 0.42, 0.22), "RUMAH", 5, 3, 5);
-  makeBuilding("village-house-2", 8, -65, new BABYLON.Color3(0.58, 0.36, 0.20), "KAMPUNG", 5, 3, 5);
-  makeBuilding("farm-shed", 5, 58, new BABYLON.Color3(0.42, 0.55, 0.24), "LADANG", 7, 3, 6);
-  makeBuilding("forest-shelter", -58, 5, new BABYLON.Color3(0.40, 0.34, 0.24), "PONDOK HUTAN", 7, 3.2, 6);
+  makeBuilding("village-house", -5, zones.kampung.z, new BABYLON.Color3(0.62, 0.42, 0.22), "RUMAH", 5, 3, 5);
+  makeBuilding("village-house-2", 8, zones.kampung.z - 7, new BABYLON.Color3(0.58, 0.36, 0.20), "KAMPUNG", 5, 3, 5);
+  makeBuilding("farm-shed", 5, zones.ladang.z, new BABYLON.Color3(0.42, 0.55, 0.24), "LADANG", 7, 3, 6);
+  makeBuilding("forest-shelter", zones.hutan.x, 5, new BABYLON.Color3(0.40, 0.34, 0.24), "PONDOK HUTAN", 7, 3.2, 6);
   // Props kawasan: fungsi kecil boleh diguna semula tanpa kod khas setiap objek.
   function makeTree(name, x, z, scale = 1) {
     const trunk = BABYLON.MeshBuilder.CreateCylinder(name + "-trunk", {
@@ -314,20 +314,20 @@
   ));
 
   // KAMPUNG: pokok teduh di sekitar rumah, tidak menutup laluan utama.
-  makeTree("kampung-tree-1", -16, -69, 1.15);
-  makeTree("kampung-tree-2", 16, -53, 1.05);
-  makeTree("kampung-tree-3", -15, -45, 0.95);
-  makeTree("kampung-tree-4", 18, -70, 1.1);
+  makeTree("kampung-tree-1", -16, zones.kampung.z - 11, 1.15);
+  makeTree("kampung-tree-2", 16, zones.kampung.z + 5, 1.05);
+  makeTree("kampung-tree-3", -15, zones.kampung.z + 13, 0.95);
+  makeTree("kampung-tree-4", 18, zones.kampung.z - 12, 1.1);
 
   // LADANG: batas tanaman tersusun dalam barisan.
   [-13, -10, 12, 15].forEach((x, row) => {
-    makeCropRow("farm-crop-row-" + row, x, 45, 9, 1.15);
-    makeCropRow("farm-crop-row-" + row + "-b", x, 69, 9, 1.15);
+    makeCropRow("farm-crop-row-" + row, x, zones.ladang.z - 13, 9, 1.15);
+    makeCropRow("farm-crop-row-" + row + "-b", x, zones.ladang.z + 11, 9, 1.15);
   });
   const farmPath = BABYLON.MeshBuilder.CreateGround("farm-middle-path", {
     width: 5, height: 25
   }, scene);
-  farmPath.position.set(0, 0.055, 57);
+  farmPath.position.set(0, 0.055, zones.ladang.z);
   const farmPathMat = new BABYLON.StandardMaterial("farm-middle-path-mat", scene);
   farmPathMat.diffuseColor = new BABYLON.Color3(0.55, 0.43, 0.27);
   farmPath.material = farmPathMat;
@@ -344,11 +344,11 @@
     const trunk=BABYLON.MeshBuilder.CreateCylinder(name+"-trunk",{height:5.5*scale,diameterTop:0.25*scale,diameterBottom:0.45*scale,tessellation:7},scene);trunk.position.set(x,2.75*scale,z);buildingColliders.push({x,z,halfWidth:0.38*scale,halfDepth:0.38*scale});const tm=new BABYLON.StandardMaterial(name+"-trunk-mat",scene);tm.diffuseColor=new BABYLON.Color3(0.43,0.29,0.16);trunk.material=tm;
     for(let i=0;i<7;i++){const frond=BABYLON.MeshBuilder.CreateSphere(name+"-frond-"+i,{diameter:3.4*scale,segments:5},scene);frond.scaling.set(1.3,0.1,0.28);const a=i*Math.PI*2/7;frond.position.set(x+Math.cos(a)*1.2*scale,5.25*scale,z+Math.sin(a)*1.2*scale);frond.rotation.y=-a;const fm=new BABYLON.StandardMaterial(name+"-frond-mat-"+i,scene);fm.diffuseColor=new BABYLON.Color3(0.13,0.39,0.16);frond.material=fm;}
   }
-  [[-38,48],[-32,48],[-26,48],[28,48],[34,48],[40,48],[-38,72],[-32,72],[-26,72],[28,72],[34,72],[40,72]].forEach((p,i)=>makeBananaPlant("pisang-"+i,p[0],p[1],0.8));
-  [[-44,58],[45,58],[-44,78],[45,78]].forEach((p,i)=>makeCoconutPalm("kelapa-"+i,p[0],p[1],0.82));
+  [[-20,zones.ladang.z-10],[-16,zones.ladang.z-10],[-12,zones.ladang.z-10],[12,zones.ladang.z-10],[16,zones.ladang.z-10],[20,zones.ladang.z-10],[-20,zones.ladang.z+14],[-16,zones.ladang.z+14],[-12,zones.ladang.z+14],[12,zones.ladang.z+14],[16,zones.ladang.z+14],[20,zones.ladang.z+14]].forEach((p,i)=>makeBananaPlant("pisang-"+i,p[0],p[1],0.8));
+  [[-22,zones.ladang.z],[22,zones.ladang.z],[-22,zones.ladang.z+20],[22,zones.ladang.z+20]].forEach((p,i)=>makeCoconutPalm("kelapa-"+i,p[0],p[1],0.82));
 
   // HUTAN SIMPANAN: sengaja belum diteroka untuk pengembangan masa depan.
-  [[-82,-76],[-68,-78],[-52,-80],[-35,-76],[-82,-58],[-68,-58],[-48,-58],[-82,-38],[-68,-35],[-48,-39],[-35,-54],[-80,-18],[-66,-16],[-48,-20],[-82,4],[-68,10],[-48,18],[-82,30],[-68,35],[-48,42],[-80,62],[-62,70]].forEach((p,i)=>makeTree("hutan-simpan-"+i,p[0],p[1],1.05+(i%3)*0.12));
+  [[-249,-76],[-235,-78],[-219,-80],[-202,-76],[-249,-58],[-235,-58],[-215,-58],[-249,-38],[-235,-35],[-215,-39],[-202,-54],[-247,-18],[-233,-16],[-215,-20],[-249,4],[-235,10],[-215,18],[-249,30],[-235,35],[-215,42],[-247,62],[-229,70]].forEach((p,i)=>makeTree("hutan-simpan-"+i,p[0],p[1],1.05+(i%3)*0.12));
   // Bahagian tengah hutan dibiarkan lapang sebagai tanah simpanan.
 
   // NPC asas untuk dicapai melalui sistem interaksi umum.
@@ -363,11 +363,11 @@
     buildingColliders.push({ x, z, halfWidth: 0.68, halfDepth: 0.68 });
     npcs.push({ name, x, z, mesh: body, dialogue });
   }
-  makeNpc("Peniaga Burger", 51, 8, new BABYLON.Color3(0.92,0.72,0.42),
+  makeNpc("Peniaga Burger", zones.bazar.x - 7, 8, new BABYLON.Color3(0.92,0.72,0.42),
     "Selamat datang! Burger panas baru siap. Singgah kalau lapar.");
-  makeNpc("Pelanggan", 60, 18, new BABYLON.Color3(0.28,0.62,0.82),
+  makeNpc("Pelanggan", zones.bazar.x + 2, 18, new BABYLON.Color3(0.28,0.62,0.82),
     "Aku tengah cari tempat makan. Gerai mana paling sedap dekat sini?");
-  makeNpc("Peniaga Minuman", 72, 8, new BABYLON.Color3(0.82,0.34,0.28),
+  makeNpc("Peniaga Minuman", zones.bazar.x + 14, 8, new BABYLON.Color3(0.82,0.34,0.28),
     "Air sejuk ada! Lepas berjalan jauh, rehat dulu di gerai kami.");
 
   const interactButton = document.createElement("button");
@@ -535,7 +535,8 @@
   function applyActiveMap() {
     const center=zones[currentZoneKey], group=center.group;
     scene.meshes.forEach(mesh=>{
-      if(mesh===player||mesh===head||mesh.name==="world-ground"||mesh.name.startsWith("interior-")){mesh.isVisible=mesh.name!=="world-ground";return;}
+      if(mesh===player||mesh===head||mesh.name.startsWith("interior-")){mesh.isVisible=true;return;}
+      if(mesh.name==="world-ground"){mesh.isVisible=true;return;}
       if (mesh.metadata && mesh.metadata.isMapLabel) {
         mesh.isVisible = false;
         return;
@@ -559,16 +560,13 @@
     refreshMapGrid();
   }
   const portals = {
-    KOTA: [
-      { x: 24, z: 24, label: "AIR TERJUN & REKREASI", target: "airterjun", spawn: { x: -18, z: 0 } },
-      { x: 24, z: -24, label: "PASAR BESAR", target: "pasarbesar", spawn: { x: -18, z: 0 } },
-      { x: -24, z: -24, label: "PELABUHAN IKAN", target: "pelabuhanikan", spawn: { x: 18, z: 0 } },
-      { x: -24, z: 24, label: "JETI SUNGAI", target: "jetisungai", spawn: { x: 0, z: 18 } }
-    ],
-    AIRTERJUN: [{ x: -24, z: 0, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 0, z: 18 } }],
-    PASARBESAR: [{ x: -24, z: 0, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 0, z: 18 } }],
+    KAMPUNG: [{ x: 0, z: -23, label: "AIR TERJUN & REKREASI", target: "airterjun", spawn: { x: -18, z: 0 } }],
+    BAZAR: [{ x: 23, z: 0, label: "PASAR BESAR", target: "pasarbesar", spawn: { x: -18, z: 0 } }],
+    HUTAN: [{ x: -23, z: 0, label: "JETI SUNGAI", target: "jetisungai", spawn: { x: 18, z: 0 } }],
+    AIRTERJUN: [{ x: -24, z: 0, label: "KEMBALI KE KAMPUNG", target: "kampung", spawn: { x: 0, z: 18 } }],
+    PASARBESAR: [{ x: -24, z: 0, label: "KEMBALI KE BAZAR", target: "bazar", spawn: { x: -18, z: 0 } }],
     PELABUHANIKAN: [{ x: 24, z: 0, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 0, z: 18 } }],
-    JETISUNGAI: [{ x: 0, z: 24, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 0, z: 18 } }]
+    JETISUNGAI: [{ x: 0, z: 24, label: "KEMBALI KE HUTAN", target: "hutan", spawn: { x: 18, z: 0 } }]
   };
 
   function makePortalMarker(zoneName, portal, index) {
@@ -720,10 +718,10 @@
   });
   [
     ["jalan-utama", "JALAN RAYA UTAMA", 0, 1.4, -1, 7.5],
-    ["jalan-kampung", "JALAN KE KAMPUNG", 0, 1.4, -32, 7],
-    ["jalan-ladang", "JALAN KE LADANG", 0, 1.4, 32, 7],
-    ["jalan-bazar", "JALAN KE BAZAR", 32, 1.4, 0, 6.5],
-    ["jalan-hutan", "JALAN KE HUTAN", -32, 1.4, 0, 6.5]
+    ["jalan-kampung", "JALAN KE KAMPUNG", -12, 1.4, -110, 7],
+    ["jalan-ladang", "JALAN KE LADANG", 12, 1.4, 110, 7],
+    ["jalan-bazar", "JALAN KE BAZAR", 110, 1.4, -12, 6.5],
+    ["jalan-hutan", "JALAN KE HUTAN", -110, 1.4, 12, 6.5]
   ].forEach(args => makeMapLabel(...args.slice(0, 6), "road"));
 
   // Grid debug sementara: 10x10 petak bagi setiap kawasan, koordinat huruf + nombor.
@@ -810,7 +808,7 @@
     return code;
   }
   function makePermanentMainTerrainGrid() {
-    const size = 190;
+    const size = 550;
     const cell = 5;
     const count = size / cell;
     const texture = new BABYLON.DynamicTexture("permanent-main-terrain-grid-texture", {
@@ -829,8 +827,8 @@
     context.lineJoin = "round";
     for (let row = 0; row < count; row++) {
       for (let col = 0; col < count; col++) {
-        const x1 = -95 + col * cell;
-        const z1 = -95 + row * cell;
+        const x1 = -275 + col * cell;
+        const z1 = -275 + row * cell;
         const x2 = x1 + cell;
         const z2 = z1 + cell;
         const overlapsUrban = ["kota", "bazar"].some(key => {
@@ -1047,7 +1045,7 @@
     }
     const point = pick.pickedPoint;
     const tapBounds = center.group === "utama"
-      ? { minX: -84, maxX: 84, minZ: -84, maxZ: 84 }
+      ? { minX: -275, maxX: 275, minZ: -275, maxZ: 275 }
       : { minX: center.x - 23, maxX: center.x + 23, minZ: center.z - 23, maxZ: center.z + 23 };
     setMoveTarget(new BABYLON.Vector3(
       BABYLON.Scalar.Clamp(point.x, tapBounds.minX, tapBounds.maxX),
@@ -1100,10 +1098,10 @@
   function findSafeWalkPosition(x, z, zoneKey) {
     const zone = zones[zoneKey];
     if (!zone) return null;
-    const minX = zone.group === "utama" ? -84 : zone.x - 24;
-    const maxX = zone.group === "utama" ? 84 : zone.x + 24;
-    const minZ = zone.group === "utama" ? -84 : zone.z - 24;
-    const maxZ = zone.group === "utama" ? 84 : zone.z + 24;
+    const minX = zone.group === "utama" ? -275 : zone.x - 24;
+    const maxX = zone.group === "utama" ? 275 : zone.x + 24;
+    const minZ = zone.group === "utama" ? -275 : zone.z - 24;
+    const maxZ = zone.group === "utama" ? 275 : zone.z + 24;
     const isFree = (px, pz) => isWalkableArea(px, pz, zone.group, zoneKey) && !collidesWithBuilding(px, pz);
     if (isFree(x, z)) return new BABYLON.Vector3(x, 0.9, z);
     const step = 0.75;
@@ -1133,10 +1131,10 @@
   // A* mencari laluan di sekeliling bangunan, bukan menolak avatar ke dinding.
   function findWalkPath(start, target) {
     const zone = zones[currentZoneKey];
-    const minX = zone.group === "utama" ? -84 : zone.x - 24;
-    const maxX = zone.group === "utama" ? 84 : zone.x + 24;
-    const minZ = zone.group === "utama" ? -84 : zone.z - 24;
-    const maxZ = zone.group === "utama" ? 84 : zone.z + 24;
+    const minX = zone.group === "utama" ? -275 : zone.x - 24;
+    const maxX = zone.group === "utama" ? 275 : zone.x + 24;
+    const minZ = zone.group === "utama" ? -275 : zone.z - 24;
+    const maxZ = zone.group === "utama" ? 275 : zone.z + 24;
     const cell = 1.5;
     const cols = Math.floor((maxX - minX) / cell) + 1;
     const rows = Math.floor((maxZ - minZ) / cell) + 1;
@@ -1394,8 +1392,8 @@
       player.position.x = BABYLON.Scalar.Clamp(player.position.x, currentInterior.x - 3.35, currentInterior.x + 3.35);
       player.position.z = BABYLON.Scalar.Clamp(player.position.z, currentInterior.z - 3.0, currentInterior.z + 2.7);
     } else if (movementZone.group === "utama") {
-      player.position.x = BABYLON.Scalar.Clamp(player.position.x, -84, 84);
-      player.position.z = BABYLON.Scalar.Clamp(player.position.z, -84, 84);
+      player.position.x = BABYLON.Scalar.Clamp(player.position.x, -275, 275);
+      player.position.z = BABYLON.Scalar.Clamp(player.position.z, -275, 275);
     } else {
       player.position.x = BABYLON.Scalar.Clamp(player.position.x, movementZone.x - 24, movementZone.x + 24);
       player.position.z = BABYLON.Scalar.Clamp(player.position.z, movementZone.z - 24, movementZone.z + 24);
