@@ -797,12 +797,12 @@
     for (let i = 0; i <= 10; i++) {
       const offset = -25 + i * 5;
       lines.push([
-        new BABYLON.Vector3(zone.x + offset, 0.13, zone.z - 25),
-        new BABYLON.Vector3(zone.x + offset, 0.13, zone.z + 25)
+        new BABYLON.Vector3(zone.x + offset, 0.18, zone.z - 25),
+        new BABYLON.Vector3(zone.x + offset, 0.18, zone.z + 25)
       ]);
       lines.push([
-        new BABYLON.Vector3(zone.x - 25, 0.13, zone.z + offset),
-        new BABYLON.Vector3(zone.x + 25, 0.13, zone.z + offset)
+        new BABYLON.Vector3(zone.x - 25, 0.18, zone.z + offset),
+        new BABYLON.Vector3(zone.x + 25, 0.18, zone.z + offset)
       ]);
     }
     const gridLines = BABYLON.MeshBuilder.CreateLineSystem("debug-grid-lines-" + zoneKey, {
