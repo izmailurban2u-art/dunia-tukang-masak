@@ -840,7 +840,10 @@
         const px = col * cellPixels;
         const py = row * cellPixels;
         context.strokeRect(px, py, cellPixels, cellPixels);
-        const label = columnCode(col) + String(row + 1).padStart(2, "0");
+        // Kekalkan kod asal bagi grid lama (-95m hingga +95m); petak tambahan diberi kod luar.
+        const gridColumn = col < 36 ? "W" + String(36 - col).padStart(2, "0") : columnCode(col - 36);
+        const gridRow = row < 36 ? "N" + String(36 - row).padStart(2, "0") : String(row - 35).padStart(2, "0");
+        const label = gridColumn + gridRow;
         context.lineWidth = 3;
         context.strokeStyle = "rgba(12, 24, 38, 0.88)";
         context.strokeText(label, px + cellPixels / 2, py + cellPixels / 2);
