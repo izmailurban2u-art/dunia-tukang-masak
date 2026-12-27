@@ -152,7 +152,7 @@
   const buildingColliders = [];
   const buildingActions = [];
   // Semua ukuran bangunan menggunakan unit meter dengan tiga kelas saiz yang konsisten.
-  function makeBuilding(name, x, z, color, label, width = 4, height = 3, depth = 4, actionType = "public") {
+  function makeBuilding(name, x, z, color, label, width = 4, height = 3, depth = 4, actionType = "public", exitSide = "south") {
     const requestedWidth = width;
     if (requestedWidth >= 12) {
       width = 14; height = 5.5; depth = 10; // bangunan utama / dewan besar
@@ -166,7 +166,13 @@
     const building = BABYLON.MeshBuilder.CreateBox(name, { width, height, depth }, scene);
     building.position.set(x, height / 2, z);
     buildingColliders.push({ x, z, halfWidth: width / 2 + 0.55, halfDepth: depth / 2 + 0.55 });
-    const action = { name: label, x, z, width, height, depth, exitX: x, exitZ: z - depth / 2 - 3.8, radius: Math.max(width, depth) / 2 + 4.2, type: actionType, mesh: building, visuals: [building] };
+    const exitOffset = 3.8 + (exitSide === "east" || exitSide === "west" ? width / 2 : depth / 2);
+    const action = {
+      name: label, x, z, width, height, depth,
+      exitX: exitSide === "east" ? x + exitOffset : exitSide === "west" ? x - exitOffset : x,
+      exitZ: exitSide === "north" ? z + exitOffset : exitSide === "south" ? z - exitOffset : z,
+      radius: Math.max(width, depth) / 2 + 4.2, type: actionType, mesh: building, visuals: [building]
+    };
     const material = new BABYLON.StandardMaterial(name + "Mat", scene);
     material.diffuseColor = color;
     building.material = material;
@@ -192,8 +198,10 @@
   }
 
   // Kota: bangunan rendah, lebar dan lot rumah kedai berderet.
-  makeBuilding("city-hall", -18, -20, new BABYLON.Color3(0.38, 0.40, 0.48), "DEWAN KOTA", 9, 5, 7);
-  makeBuilding("city-office", 18, -20, new BABYLON.Color3(0.42, 0.45, 0.52), "PEJABAT", 9, 5, 7);
+  // Dewan dan pejabat dianjak sedikit ke tengah supaya lorong tepi ke portal utara tidak tersekat.
+  // Pintu keluar menghadap jalan tengah, bukan ke luar sempadan kawasan Kota.
+  makeBuilding("city-hall", -15.5, -20, new BABYLON.Color3(0.38, 0.40, 0.48), "DEWAN KOTA", 9, 5, 7, "public", "east");
+  makeBuilding("city-office", 15.5, -20, new BABYLON.Color3(0.42, 0.45, 0.52), "PEJABAT", 9, 5, 7, "public", "west");
   makeBuilding("city-shop-nw-1", -18, -11, new BABYLON.Color3(0.65, 0.25, 0.16), "KEDAI 1", 6, 4.2, 5);
   makeBuilding("city-shop-nw-2", -9, -11, new BABYLON.Color3(0.68, 0.48, 0.20), "KEDAI 2", 6, 4.2, 5);
   makeBuilding("city-shop-ne-1", 9, -11, new BABYLON.Color3(0.25, 0.42, 0.62), "KEDAI 3", 6, 4.2, 5);
