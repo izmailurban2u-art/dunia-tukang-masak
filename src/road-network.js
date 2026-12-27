@@ -65,18 +65,19 @@
         right.push({x:p.x-nx*(width/2-.22),y:p.y+.09,z:p.z-nz*(width/2-.22)});
       }
       line(name+"-edge-left",left); line(name+"-edge-right",right);
-      let distance=0, dashIndex=0;
+      let travelled=0, nextDash=3.5, dashIndex=0;
       for(let i=1;i<pts.length;i++){
         const p=pts[i-1],q=pts[i],dx=q.x-p.x,dz=q.z-p.z,seg=Math.hypot(dx,dz),angle=Math.atan2(dx,dz);
-        const count=Math.floor(seg/7);
-        for(let j=0;j<count;j++){
-          const t=(j+.5)/count,x=p.x+dx*t,z=p.z+dz*t,y=p.y+.105;
-          if(options.centerLine!=="none"){
+        if(options.centerLine!=="none"){
+          while(nextDash<=travelled+seg){
+            const t=(nextDash-travelled)/Math.max(.001,seg);
+            const x=p.x+dx*t,z=p.z+dz*t,y=p.y+(q.y-p.y)*t+.105;
             const marking=options.centerLine==="yellow"?yellow:white;
             boxAlong(name+"-center-dash-"+dashIndex++,x,y,z,.13,.018,2.8,angle,marking);
+            nextDash+=7;
           }
         }
-        distance+=seg;
+        travelled+=seg;
       }
       // Longkang cetek dan pembetung di laluan kawasan yang sesuai.
       if(options.drain){
@@ -164,7 +165,7 @@
 
     // Bukit kejiranan elite: bukit landskap dan jalan mendaki berselekoh di pinggir Kota.
     const hill=BABYLON.MeshBuilder.CreateSphere("bukit-kediaman-elite",{diameter:2,segments:18},scene);
-    hill.scaling.set(17,5.2,15);hill.position.set(38,2.2,-38);
+    hill.scaling.set(17,2.5,15);hill.position.set(38,1.2,-38);
     const hillMat=mat("bukit-elite-grass",new BABYLON.Color3(.25,.43,.22));hill.material=hillMat;hill.isPickable=false;
     const hillRoad=[
       [21,-5,.16],[25,-10,.45],[30,-14,1.0],[34,-20,1.75],
