@@ -497,14 +497,15 @@
       ? nearestZoneKeyAt(player.position.x, player.position.z)
       : currentZoneKey;
   }
-  let mapLabelsVisible = true;
   let debugGridVisible = false;
   const mapGridMeshes = [];
   function refreshMapGrid() {
     const group = zones[currentZoneKey].group;
     mapGridMeshes.forEach(mesh => {
-      mesh.isVisible = debugGridVisible &&
-        mesh.metadata && mesh.metadata.gridGroup === group;
+      const visible = !!debugGridVisible &&
+        !!mesh.metadata && mesh.metadata.gridGroup === group;
+      mesh.isVisible = visible;
+      mesh.visibility = visible ? 1 : 0;
     });
   }
   function applyActiveMap() {
@@ -520,7 +521,6 @@
     });
     cameraPanOffset.set(0, 0, 0);
     camera.target.set(center.x,1.4,center.z);
-    lastMapLabelState = "";
     refreshMapLabels();
     refreshMapGrid();
   }
@@ -536,134 +536,6 @@
     PELABUHANIKAN: [{ x: 24, z: 0, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 0, z: 18 } }],
     JETISUNGAI: [{ x: 0, z: 24, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 0, z: 18 } }]
   };
-
-  // Peta navigasi ringkas: laluan kawasan utama dan pintu ke map portal.
-  let mapViewOpen = false;
-  const mapButton = document.createElement("button");
-  mapButton.type = "button";
-  mapButton.textContent = "PETA";
-  mapButton.setAttribute("aria-label", "Buka peta dan arah perjalanan");
-  Object.assign(mapButton.style, {
-    position: "fixed", top: "58px", right: "70px", zIndex: "40",
-    border: "2px solid #fff", borderRadius: "18px", minWidth: "54px", height: "48px",
-    padding: "0 10px", background: "#14532d", color: "#fff",
-    fontSize: "13px", fontWeight: "900", boxShadow: "0 2px 8px #0008"
-  });
-  document.getElementById("game-shell").appendChild(mapButton);
-
-  const mapPanel = document.createElement("section");
-  mapPanel.setAttribute("aria-label", "Peta navigasi");
-  Object.assign(mapPanel.style, {
-    position: "fixed", top: "114px", right: "14px", zIndex: "45",
-    width: "min(320px, calc(100vw - 28px))", maxHeight: "68vh",
-    overflowY: "auto", display: "none", padding: "14px",
-    border: "1px solid #ffffff55", borderRadius: "16px",
-    background: "rgba(15,23,42,.96)", color: "#fff",
-    boxShadow: "0 8px 28px #0009", backdropFilter: "blur(8px)"
-  });
-  document.getElementById("game-shell").appendChild(mapPanel);
-
-  function updateMapPanel() {
-    mapPanel.textContent = "";
-    const heading = document.createElement("div");
-    heading.textContent = "PETA & ARAH";
-    Object.assign(heading.style, { fontWeight: "900", fontSize: "16px", marginBottom: "5px" });
-    mapPanel.appendChild(heading);
-    const current = document.createElement("div");
-    const areaKey = currentAreaKey();
-    current.textContent = "Lokasi sekarang: " + zones[areaKey].name;
-    Object.assign(current.style, { fontSize: "12px", color: "#cbd5e1", marginBottom: "12px" });
-    mapPanel.appendChild(current);
-
-    const addSection = label => {
-      const title = document.createElement("div");
-      title.textContent = label;
-      Object.assign(title.style, { fontSize: "11px", fontWeight: "900", color: "#fbbf24", margin: "10px 0 7px" });
-      mapPanel.appendChild(title);
-    };
-    const addRoute = (label, detail, action, disabled = false) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.disabled = disabled;
-      const name = document.createElement("div");
-      name.textContent = label;
-      name.style.fontWeight = "800";
-      const sub = document.createElement("div");
-      sub.textContent = detail;
-      Object.assign(sub.style, { fontSize: "11px", opacity: ".78", marginTop: "2px" });
-      button.append(name, sub);
-      Object.assign(button.style, {
-        display: "block", width: "100%", textAlign: "left", marginBottom: "6px",
-        padding: "9px 11px", border: "1px solid #ffffff35", borderRadius: "10px",
-        background: disabled ? "#475569" : "#1e3a5f", color: "#fff",
-        opacity: disabled ? ".7" : "1", font: "inherit"
-      });
-      if (!disabled) button.addEventListener("click", action);
-      mapPanel.appendChild(button);
-    };
-
-    if (zones[currentZoneKey].group === "utama") {
-      addSection("KAWASAN MAP UTAMA");
-      ["kota", "kampung", "ladang", "bazar", "hutan"].forEach(key => {
-        const zone = zones[key];
-        addRoute(zone.name, key === areaKey ? "Lokasi sekarang" : "Jejak laluan di dunia utama",
-          () => {
-            mapPanel.style.display = "none";
-            mapViewOpen = false;
-            mapButton.textContent = "PETA";
-            setMoveTarget(new BABYLON.Vector3(zone.x, 0.9, zone.z));
-          }, key === areaKey);
-      });
-    }
-
-    const exits = portals[currentZoneKey.toUpperCase()] || [];
-    if (exits.length) {
-      addSection(zones[currentZoneKey].group === "utama" ? "PINTU KE MAP DESTINASI" : "PINTU KELUAR");
-      exits.forEach(portal => {
-            const detail = portal.target === "kota"
-          ? "Berjalan ke pintu untuk kembali ke dunia utama"
-          : "Berjalan ke pintu untuk masuk ke map berasingan";
-        addRoute(portal.label, detail, () => {
-          mapPanel.style.display = "none";
-          mapViewOpen = false;
-          mapButton.textContent = "PETA";
-          const origin = zones[currentZoneKey];
-          setMoveTarget(new BABYLON.Vector3(origin.x + portal.x, 0.9, origin.z + portal.z));
-        });
-      });
-    }
-
-    const note = document.createElement("div");
-    note.textContent = "Map utama bersambung melalui jalan. Map destinasi hanya masuk melalui portal.";
-    Object.assign(note.style, { fontSize: "11px", lineHeight: "1.4", color: "#cbd5e1", marginTop: "10px" });
-    mapPanel.appendChild(note);
-
-    const close = document.createElement("button");
-    close.type = "button";
-    close.textContent = "TUTUP";
-    Object.assign(close.style, {
-      width: "100%", marginTop: "10px", padding: "9px", border: "0",
-      borderRadius: "10px", background: "#b91c1c", color: "#fff",
-      fontWeight: "900", font: "inherit"
-    });
-    close.addEventListener("click", () => {
-      mapPanel.style.display = "none";
-      mapViewOpen = false;
-      mapButton.textContent = "PETA";
-    });
-    mapPanel.appendChild(close);
-  }
-
-  mapButton.addEventListener("click", () => {
-    mapViewOpen = !mapViewOpen;
-    if (mapViewOpen) {
-      moveTarget = null;
-      movePath = [];
-      updateMapPanel();
-    }
-    mapPanel.style.display = mapViewOpen ? "block" : "none";
-    mapButton.textContent = mapViewOpen ? "TUTUP" : "PETA";
-  });
 
   function makePortalMarker(zoneName, portal, index) {
     const center = zones[zoneName.toLowerCase()];
@@ -768,7 +640,6 @@
       currentZoneKey = nearbyPortal.target;
       currentZoneName = destination.name;
       applyActiveMap();
-      if (mapViewOpen) updateMapPanel();
       nearbyPortal = null;
       enterButton.classList.remove("visible");
       enterButton.setAttribute("aria-hidden", "true");
@@ -892,22 +763,14 @@
   }
   Object.entries(zones).forEach(([key, zone]) => makeDebugGrid(key, zone));
 
-  let lastMapLabelState = "";
   function refreshMapLabels() {
-    const radius = camera.radius;
-    const mode = radius >= 52 ? "overview" : radius >= 38 ? "street" : "detail";
     const group = zones[currentZoneKey].group;
-    const state = [mapLabelsVisible, group, mode].join("|");
-    if (state === lastMapLabelState) return;
-    lastMapLabelState = state;
     mapLabelMeshes.forEach(label => {
       const labelGroup = zones[nearestZoneKeyAt(label.position.x, label.position.z)].group;
-      const kind = label.metadata && label.metadata.labelKind;
-      // Nama semua bangunan kekal kelihatan pada setiap tahap zum untuk panduan lokasi.
-      const visibleAtZoom = kind === "building" ||
-        (mode === "overview" && kind === "zone") ||
-        (mode !== "detail" && kind === "road");
-      label.isVisible = mapLabelsVisible && labelGroup === group && visibleAtZoom;
+      const visible = labelGroup === group;
+      // Label kawasan, jalan dan bangunan sentiasa dipaparkan pada semua tahap zum.
+      label.isVisible = visible;
+      label.visibility = visible ? 1 : 0;
     });
   }
 
