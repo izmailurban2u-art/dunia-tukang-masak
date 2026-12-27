@@ -104,7 +104,7 @@
         function loadLocalModule(path, onload, label) {
           var script = document.createElement("script");
           var url = new URL(path, document.baseURI);
-          url.searchParams.set("build", "road-pan-3");
+          url.searchParams.set("build", "forest-v1");
           script.src = url.href;
           script.onload = onload;
           script.onerror = function () {
@@ -114,9 +114,11 @@
           document.body.appendChild(script);
         }
         loadLocalModule("src/road-network.js", function () {
-          loadLocalModule("src/main.js", function () {
-            status.textContent = "Dunia sedia.";
-          }, "modul dunia");
+          loadLocalModule("src/forest.js", function () {
+            loadLocalModule("src/main.js", function () {
+              status.textContent = "Dunia sedia.";
+            }, "modul dunia");
+          }, "modul hutan");
         }, "modul jalan");
       }
       window.addEventListener("error", function (event) {
