@@ -102,12 +102,42 @@
   [-15, 15].forEach((z, i) => makeRoad("lorong-kedai-" + i, 0, z, 50, 4, alleyRoad, 0.068));
   [-15, 15].forEach((x, i) => makeRoad("lorong-sisi-" + i, x, 0, 4, 50, alleyRoad, 0.069));
 
-  // Jalan penghubung antara daerah dalam satu map utama.
+  // Laluan antara kawasan utama: berselekoh dan tidak semuanya melalui garis tengah.
   const zonePath = new BABYLON.Color3(0.42, 0.39, 0.31);
-  makeRoad("jalan-kota-kampung", 0, -32, 5, 26, zonePath, 0.071);
-  makeRoad("jalan-kota-ladang", 0, 32, 5, 26, zonePath, 0.071);
-  makeRoad("jalan-kota-bazar", 32, 0, 26, 5, zonePath, 0.071);
-  makeRoad("jalan-kota-hutan", -32, 0, 26, 5, zonePath, 0.071);
+  const mainConnectorPaths = {
+    kampung: [[0,-22],[-4,-28],[-8,-35],[-6,-42],[0,-50]],
+    ladang: [[0,22],[5,28],[8,35],[6,42],[0,50]],
+    bazar: [[22,0],[28,-4],[35,-8],[42,-6],[50,0]],
+    hutan: [[-22,0],[-28,5],[-35,8],[-42,6],[-50,0]]
+  };
+  function makeCurvedRoad(name, points, width, color, y = 0.071) {
+    const material = new BABYLON.StandardMaterial(name + "-mat", scene);
+    material.diffuseColor = color;
+    points.forEach((point, index) => {
+      const corner = BABYLON.MeshBuilder.CreateDisc(name + "-corner-" + index, {
+        radius: width / 2, tessellation: 16
+      }, scene);
+      corner.rotation.x = Math.PI / 2;
+      corner.position.set(point[0], y, point[1]);
+      corner.material = material;
+      corner.isPickable = false;
+    });
+    for (let i = 0; i < points.length - 1; i++) {
+      const a = points[i], b = points[i + 1];
+      const dx = b[0] - a[0], dz = b[1] - a[1];
+      const length = Math.hypot(dx, dz);
+      const segment = BABYLON.MeshBuilder.CreateGround(name + "-segment-" + i, {
+        width: length + width * 0.35, height: width
+      }, scene);
+      segment.position.set((a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2);
+      segment.rotation.y = -Math.atan2(dz, dx);
+      segment.material = material;
+      segment.isPickable = false;
+    }
+  }
+  Object.entries(mainConnectorPaths).forEach(([key, points]) =>
+    makeCurvedRoad("jalan-kota-" + key, points, 5, zonePath, 0.071)
+  );
 
   // Papan arah fizikal di empat jalan keluar dari pusat Kota.
   function makeMainRoadSign(name, label, x, z, arrow) {
@@ -152,18 +182,12 @@
 
   const buildingColliders = [];
   const buildingActions = [];
-  // Semua ukuran bangunan menggunakan unit meter dengan tiga kelas saiz yang konsisten.
-  function makeBuilding(name, x, z, color, label, width = 4, height = 3, depth = 4, actionType = "public", exitSide = "south") {
-    const requestedWidth = width;
-    if (requestedWidth >= 12) {
-      width = 14; height = 5.5; depth = 10; // bangunan utama / dewan besar
-    } else if (actionType === "food") {
-      width = 5.2; height = 3.4; depth = 4.8; // gerai makan
-    } else if (requestedWidth >= 8) {
-      width = 10; height = 5.5; depth = 8; // bangunan awam / dewan kawasan
-    } else {
-      width = 7.5; height = 4.5; depth = 6.5; // kedai dan rumah biasa
-    }
+  // Saiz asas semua bangunan diseragamkan kepada satu petak grid 5m x 5m.
+  // Bangunan lebih besar nanti boleh dibesarkan mengikut bilangan petak yang dipilih.
+  function makeBuilding(name, x, z, color, label, width = 5, height = 4.5, depth = 5, actionType = "public", exitSide = "south") {
+    width = 5;
+    height = 4.5;
+    depth = 5;
     const building = BABYLON.MeshBuilder.CreateBox(name, { width, height, depth }, scene);
     building.position.set(x, height / 2, z);
     buildingColliders.push({ x, z, halfWidth: width / 2 + 0.55, halfDepth: depth / 2 + 0.55 });
@@ -177,7 +201,7 @@
     const material = new BABYLON.StandardMaterial(name + "Mat", scene);
     material.diffuseColor = color;
     building.material = material;
-    const signWidth = Math.min(width * 0.78, Math.max(4.2, label.length * 0.34));
+    const signWidth = Math.max(4.2, Math.min(7.5, label.length * 0.34));
     const signHeight = 0.7;
     const signY = height * 0.78;
     const signZ = z - depth / 2 - 0.06;
@@ -1058,9 +1082,18 @@
     });
     if (insideZone) return true;
     const connectorHalfWidth = 3.5;
-    const northSouth = Math.abs(x) <= connectorHalfWidth && z >= -33 && z <= 33;
-    const eastWest = Math.abs(z) <= connectorHalfWidth && x >= -33 && x <= 33;
-    return northSouth || eastWest;
+    const nearConnector = path => {
+      for (let i = 0; i < path.length - 1; i++) {
+        const a = path[i], b = path[i + 1];
+        const dx = b[0] - a[0], dz = b[1] - a[1];
+        const lengthSq = dx * dx + dz * dz;
+        const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / lengthSq));
+        const px = a[0] + t * dx, pz = a[1] + t * dz;
+        if (Math.hypot(x - px, z - pz) <= connectorHalfWidth) return true;
+      }
+      return false;
+    };
+    return Object.values(mainConnectorPaths).some(nearConnector);
   }
 
   // Cari titik masuk/keluar yang benar-benar bebas daripada collider dan sempadan map.
