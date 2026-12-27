@@ -41,6 +41,7 @@
   camera.lowerBetaLimit = 1.02;
   camera.upperBetaLimit = 1.02;
   camera.inputs.clear();
+  const cameraPanOffset = new BABYLON.Vector3(0, 0, 0);
 
   const light = new BABYLON.HemisphericLight("sun", new BABYLON.Vector3(0, 1, 0), scene);
   light.intensity = 0.9;
@@ -485,6 +486,7 @@
       const sameGroup = zones[nearestZoneKeyAt(mesh.position.x,mesh.position.z)].group===group;
       mesh.isVisible = sameGroup;
     });
+    cameraPanOffset.set(0, 0, 0);
     camera.target.set(center.x,1.4,center.z);
     lastMapLabelState = "";
     refreshMapLabels();
@@ -916,8 +918,6 @@
       pinchStartDistance = pointerDistance(pts[0], pts[1]);
       pinchStartRadius = camera.radius;
       pts.forEach(point => { point.dragged = true; });
-      moveTarget = null;
-      movePath = [];
     }
   });
   canvas.addEventListener("pointermove", event => {
@@ -939,16 +939,14 @@
     }
     if (Math.hypot(event.clientX - point.startX, event.clientY - point.startY) > 8) {
       point.dragged = true;
-      moveTarget = null;
-      movePath = [];
-      // Seret satu jari mengalihkan pandangan kamera, bukan menggerakkan avatar.
+      // Seret satu jari hanya mengalihkan kamera; laluan avatar kekal berjalan.
       const scale = camera.radius / Math.max(320, canvas.clientHeight) * 1.65;
       const rightX = -Math.sin(camera.alpha);
       const rightZ = Math.cos(camera.alpha);
       const backX = Math.cos(camera.alpha);
       const backZ = Math.sin(camera.alpha);
-      camera.target.x += -dx * scale * rightX + dy * scale * backX;
-      camera.target.z += -dx * scale * rightZ + dy * scale * backZ;
+      cameraPanOffset.x += -dx * scale * rightX + dy * scale * backX;
+      cameraPanOffset.z += -dx * scale * rightZ + dy * scale * backZ;
     }
   });
   function finishCanvasPointer(event) {
@@ -1327,6 +1325,7 @@
     }
     refreshMapLabels();
     camera.target.copyFrom(player.position);
+    camera.target.addInPlace(cameraPanOffset);
     camera.target.y += 0.5;
     nearbyNpc = currentInterior ? null : npcs.find(npc =>
       Math.hypot(player.position.x - npc.x, player.position.z - npc.z) < 3.2
