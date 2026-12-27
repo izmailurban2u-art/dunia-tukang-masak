@@ -442,9 +442,10 @@
     return best;
   }
   function currentAreaKey() {
-    return zones[currentZoneKey].group === "utama"
-      ? nearestZoneKeyAt(player.position.x, player.position.z)
-      : currentZoneKey;
+    if (zones[currentZoneKey].group !== "utama") return currentZoneKey;
+    const px = player.position.x, pz = player.position.z;
+    if (px >= -275 && px <= -145 && pz >= -275 && pz <= -45) return "hutan";
+    return nearestZoneKeyAt(px, pz);
   }
   let debugGridVisible = false;
   const mapGridMeshes = [];
