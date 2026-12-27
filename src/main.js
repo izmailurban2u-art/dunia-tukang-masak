@@ -512,7 +512,17 @@
     const center=zones[currentZoneKey], group=center.group;
     scene.meshes.forEach(mesh=>{
       if(mesh===player||mesh===head||mesh.name==="world-ground"||mesh.name.startsWith("interior-")){mesh.isVisible=mesh.name!=="world-ground";return;}
-      if (mesh.metadata && (mesh.metadata.isMapLabel || mesh.metadata.isMapGrid)) {
+      if (mesh.metadata && mesh.metadata.isMapLabel) {
+        mesh.isVisible = false;
+        return;
+      }
+      if (mesh.metadata && mesh.metadata.isPermanentMapGrid) {
+        const visible = mesh.metadata.gridGroup === group;
+        mesh.isVisible = visible;
+        mesh.visibility = visible ? 1 : 0;
+        return;
+      }
+      if (mesh.metadata && mesh.metadata.isMapGrid) {
         mesh.isVisible = false;
         return;
       }
@@ -761,7 +771,146 @@
     coordinatePlane.isVisible = false;
     mapGridMeshes.push(coordinatePlane);
   }
-  Object.entries(zones).forEach(([key, zone]) => makeDebugGrid(key, zone));
+  // Grid boleh tutup hanya untuk kawasan bandar dan bazar.
+  ["kota", "bazar"].forEach(key => makeDebugGrid(key, zones[key]));
+
+  // Grid tetap bagi seluruh kawasan kosong/pokok di peta utama.
+  function columnCode(index) {
+    let value = index + 1;
+    let code = "";
+    while (value > 0) {
+      value--;
+      code = String.fromCharCode(65 + (value % 26)) + code;
+      value = Math.floor(value / 26);
+    }
+    return code;
+  }
+  function makePermanentMainTerrainGrid() {
+    const size = 190;
+    const cell = 5;
+    const count = size / cell;
+    const texture = new BABYLON.DynamicTexture("permanent-main-terrain-grid-texture", {
+      width: 2048, height: 2048
+    }, scene, true);
+    texture.hasAlpha = true;
+    const context = texture.getContext();
+    context.clearRect(0, 0, 2048, 2048);
+    const cellPixels = 2048 / count;
+    context.strokeStyle = "rgba(235, 248, 255, 0.82)";
+    context.lineWidth = 2;
+    context.fillStyle = "rgba(255, 255, 255, 0.96)";
+    context.font = "bold 17px Arial";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.lineJoin = "round";
+    for (let row = 0; row < count; row++) {
+      for (let col = 0; col < count; col++) {
+        const x1 = -95 + col * cell;
+        const z1 = -95 + row * cell;
+        const x2 = x1 + cell;
+        const z2 = z1 + cell;
+        const overlapsUrban = ["kota", "bazar"].some(key => {
+          const zone = zones[key];
+          return x1 < zone.x + 25 && x2 > zone.x - 25 &&
+            z1 < zone.z + 25 && z2 > zone.z - 25;
+        });
+        if (overlapsUrban) continue;
+        const px = col * cellPixels;
+        const py = row * cellPixels;
+        context.strokeRect(px, py, cellPixels, cellPixels);
+        const label = columnCode(col) + String(row + 1).padStart(2, "0");
+        context.lineWidth = 3;
+        context.strokeStyle = "rgba(12, 24, 38, 0.88)";
+        context.strokeText(label, px + cellPixels / 2, py + cellPixels / 2);
+        context.lineWidth = 2;
+        context.strokeStyle = "rgba(235, 248, 255, 0.82)";
+        context.fillText(label, px + cellPixels / 2, py + cellPixels / 2);
+      }
+    }
+    texture.update();
+    const plane = BABYLON.MeshBuilder.CreateGround("permanent-main-terrain-grid", {
+      width: size, height: size, subdivisions: 1
+    }, scene);
+    plane.position.set(0, 0.145, 0);
+    const material = new BABYLON.StandardMaterial("permanent-main-terrain-grid-material", scene);
+    material.diffuseTexture = texture;
+    material.opacityTexture = texture;
+    material.emissiveColor = new BABYLON.Color3(1, 1, 1);
+    material.disableLighting = true;
+    material.backFaceCulling = false;
+    material.alpha = 0.94;
+    plane.material = material;
+    plane.isPickable = false;
+    plane.metadata = { isPermanentMapGrid: true, gridGroup: "utama" };
+    plane.isVisible = true;
+  }
+  makePermanentMainTerrainGrid();
+
+  // Grid tetap untuk semua peta portal; kodnya kekal sama dan tidak boleh ditutup.
+  function makePermanentZoneGrid(zoneKey, zone) {
+    const lines = [];
+    for (let i = 0; i <= 10; i++) {
+      const offset = -25 + i * 5;
+      lines.push([
+        new BABYLON.Vector3(zone.x + offset, 0.18, zone.z - 25),
+        new BABYLON.Vector3(zone.x + offset, 0.18, zone.z + 25)
+      ]);
+      lines.push([
+        new BABYLON.Vector3(zone.x - 25, 0.18, zone.z + offset),
+        new BABYLON.Vector3(zone.x + 25, 0.18, zone.z + offset)
+      ]);
+    }
+    const gridLines = BABYLON.MeshBuilder.CreateLineSystem("permanent-grid-lines-" + zoneKey, {
+      lines, updatable: false
+    }, scene);
+    gridLines.color = new BABYLON.Color3(0.94, 0.98, 1);
+    gridLines.alpha = 0.78;
+    gridLines.isPickable = false;
+    gridLines.metadata = { isPermanentMapGrid: true, gridGroup: zone.group };
+    gridLines.isVisible = false;
+
+    const texture = new BABYLON.DynamicTexture("permanent-grid-coordinates-" + zoneKey, {
+      width: 1024, height: 1024
+    }, scene, true);
+    texture.hasAlpha = true;
+    const context = texture.getContext();
+    context.clearRect(0, 0, 1024, 1024);
+    context.font = "bold 27px Arial";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.lineWidth = 3;
+    context.strokeStyle = "rgba(12, 24, 38, 0.9)";
+    context.fillStyle = "rgba(255, 255, 255, 0.96)";
+    const letters = "ABCDEFGHIJ";
+    for (let row = 0; row < 10; row++) {
+      for (let col = 0; col < 10; col++) {
+        const label = gridZoneCodes[zoneKey] + "-" + letters[col] + (row + 1);
+        const px = (col + 0.5) * 102.4;
+        const py = (row + 0.5) * 102.4;
+        context.strokeText(label, px, py);
+        context.fillText(label, px, py);
+      }
+    }
+    texture.update();
+    const plane = BABYLON.MeshBuilder.CreateGround("permanent-grid-plane-" + zoneKey, {
+      width: 50, height: 50, subdivisions: 1
+    }, scene);
+    plane.position.set(zone.x, 0.155, zone.z);
+    const material = new BABYLON.StandardMaterial("permanent-grid-material-" + zoneKey, scene);
+    material.diffuseTexture = texture;
+    material.opacityTexture = texture;
+    material.emissiveColor = new BABYLON.Color3(1, 1, 1);
+    material.disableLighting = true;
+    material.backFaceCulling = false;
+    material.alpha = 0.94;
+    plane.material = material;
+    plane.isPickable = false;
+    plane.metadata = { isPermanentMapGrid: true, gridGroup: zone.group };
+    plane.isVisible = false;
+  }
+  ["airterjun", "pasarbesar", "pelabuhanikan", "jetisungai"].forEach(key =>
+    makePermanentZoneGrid(key, zones[key])
+  );
 
   function refreshMapLabels() {
     const group = zones[currentZoneKey].group;
