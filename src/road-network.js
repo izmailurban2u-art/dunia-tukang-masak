@@ -109,12 +109,12 @@
       }
       return pts;
     }
-    function roadSign(name,label,x,z,angle=0){
+    function roadSign(name,label,x,z,angle=0,baseY=0.1){
       const post=BABYLON.MeshBuilder.CreateCylinder(name+"-post",{height:2.3,diameter:.13,tessellation:8},scene);
-      post.position.set(x,1.15,z);post.material=lampMetal;
-      const board=boxAlong(name+"-board",x,2.25,z,3.8,.95,.13,angle,signGreen);
+      post.position.set(x,baseY+1.15,z);post.material=lampMetal;
+      const board=boxAlong(name+"-board",x,baseY+2.25,z,3.8,.95,.13,angle,signGreen);
       const face=BABYLON.MeshBuilder.CreatePlane(name+"-face",{width:3.55,height:.72},scene);
-      face.position.set(x,2.25,z-.075);face.rotation.y=angle;
+      face.position.set(x,baseY+2.25,z-.075);face.rotation.y=angle;
       const tex=new BABYLON.DynamicTexture(name+"-texture",{width:512,height:128},scene);
       tex.drawText(label,null,86,"bold 38px Arial","#ffffff","transparent",true);
       const fm=new BABYLON.StandardMaterial(name+"-face-mat",scene);fm.diffuseTexture=tex;fm.emissiveColor=new BABYLON.Color3(1,1,1);fm.backFaceCulling=false;face.material=fm;
@@ -173,11 +173,11 @@
     ];
     makeRoad("jalan-bukit-elite",hillRoad,6.2,{centerLine:"yellow",drain:true,lamps:true,sample:2});
     // Pengadang rendah di tepi selekoh dan bahu keselamatan di bahagian tinggi.
-    [[31,-17,1.35],[36,-25,2.2],[41,-33,3.15],[45,-41,4.0]].forEach((p,i)=>{
+    [[31,-17,1.9],[36,-25,3.3],[41,-33,4.35],[45,-41,4.35]].forEach((p,i)=>{
       const rail=BABYLON.MeshBuilder.CreateBox("pengadang-bukit-"+i,{width:3.8,height:.16,depth:.18},scene);
       rail.position.set(p[0],p[2]+.65,p[1]);rail.rotation.y=-.48;rail.material=signWhite;
     });
-    roadSign("papan-kawasan-elite","KAWASAN ELITE",43,-43,.7);
+    roadSign("papan-kawasan-elite","KAWASAN ELITE",43,-43,.7,3.82);
 
     // Penanda visual laluan masuk dan permukaan bahu jalan yang jelas.
     roadSign("papan-kota","KOTA",18,3,Math.PI/2);
