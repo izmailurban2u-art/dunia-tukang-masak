@@ -117,7 +117,7 @@
       const corner = BABYLON.MeshBuilder.CreateDisc(name + "-corner-" + index, {
         radius: width / 2, tessellation: 16
       }, scene);
-      corner.rotation.x = Math.PI / 2;
+      corner.rotation.x = -Math.PI / 2;
       corner.position.set(point[0], y, point[1]);
       corner.material = material;
       corner.isPickable = false;
