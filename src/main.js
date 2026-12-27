@@ -80,92 +80,9 @@
     mat.diffuseColor = zoneColors[i] || zoneColors[0];
     land.material = mat;
   });
-  function makeRoad(name, x, z, width, depth, color, y = 0.06) {
-    const road = BABYLON.MeshBuilder.CreateGround(name, { width, height: depth }, scene);
-    road.position.set(x, y, z);
-    const mat = new BABYLON.StandardMaterial(name + "-mat", scene);
-    mat.diffuseColor = color;
-    road.material = mat;
-  }
-  const asphalt = new BABYLON.Color3(0.20, 0.21, 0.22);
-  const pavement = new BABYLON.Color3(0.66, 0.65, 0.59);
-  const alleyRoad = new BABYLON.Color3(0.28, 0.29, 0.29);
-  // Jalan utama bersilang, cukup lebar untuk kenderaan NPC.
-  makeRoad("kota-main-road-east-west", 0, 0, 50, 10, asphalt, 0.065);
-  makeRoad("kota-main-road-north-south", 0, 0, 10, 50, asphalt, 0.067);
-  // Kaki lima di kedua-dua sisi jalan utama.
-  makeRoad("kaki-lima-utara", 0, -6.5, 50, 3, pavement, 0.075);
-  makeRoad("kaki-lima-selatan", 0, 6.5, 50, 3, pavement, 0.076);
-  makeRoad("kaki-lima-timur", 6.5, 0, 3, 50, pavement, 0.077);
-  makeRoad("kaki-lima-barat", -6.5, 0, 3, 50, pavement, 0.078);
-  // Lorong sisi dan lorong servis antara blok kedai.
-  [-15, 15].forEach((z, i) => makeRoad("lorong-kedai-" + i, 0, z, 50, 4, alleyRoad, 0.068));
-  [-15, 15].forEach((x, i) => makeRoad("lorong-sisi-" + i, x, 0, 4, 50, alleyRoad, 0.069));
-
-  // Laluan antara kawasan utama: berselekoh dan tidak semuanya melalui garis tengah.
-  const zonePath = new BABYLON.Color3(0.42, 0.39, 0.31);
-  const mainConnectorPaths = {
-    kampung: [[0,-22],[-12,-55],[-22,-90],[-18,-130],[-8,-165],[0,-200]],
-    ladang: [[0,22],[12,55],[22,90],[18,130],[8,165],[0,200]],
-    bazar: [[22,0],[55,-12],[90,-22],[130,-18],[165,-8],[200,0]],
-    hutan: [[-22,0],[-55,12],[-90,22],[-130,18],[-165,8],[-200,0]]
-  };
-  function makeCurvedRoad(name, points, width, color, y = 0.071) {
-    const material = new BABYLON.StandardMaterial(name + "-mat", scene);
-    material.diffuseColor = color;
-    points.forEach((point, index) => {
-      const corner = BABYLON.MeshBuilder.CreateDisc(name + "-corner-" + index, {
-        radius: width / 2, tessellation: 16
-      }, scene);
-      corner.rotation.x = -Math.PI / 2;
-      corner.position.set(point[0], y, point[1]);
-      corner.material = material;
-      corner.isPickable = false;
-    });
-    for (let i = 0; i < points.length - 1; i++) {
-      const a = points[i], b = points[i + 1];
-      const dx = b[0] - a[0], dz = b[1] - a[1];
-      const length = Math.hypot(dx, dz);
-      const segment = BABYLON.MeshBuilder.CreateGround(name + "-segment-" + i, {
-        width: length + width * 0.35, height: width
-      }, scene);
-      segment.position.set((a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2);
-      segment.rotation.y = -Math.atan2(dz, dx);
-      segment.material = material;
-      segment.isPickable = false;
-    }
-  }
-  Object.entries(mainConnectorPaths).forEach(([key, points]) =>
-    makeCurvedRoad("jalan-kota-" + key, points, 5, zonePath, 0.071)
-  );
-
-  // Papan arah fizikal di empat jalan keluar dari pusat Kota.
-  function makeMainRoadSign(name, label, x, z, arrow) {
-    const post = BABYLON.MeshBuilder.CreateCylinder(name + "-post", { diameter: 0.16, height: 2.0, tessellation: 8 }, scene);
-    post.position.set(x, 1.0, z);
-    const postMat = new BABYLON.StandardMaterial(name + "-post-mat", scene);
-    postMat.diffuseColor = new BABYLON.Color3(0.28, 0.20, 0.12);
-    post.material = postMat;
-    const board = BABYLON.MeshBuilder.CreateBox(name + "-board", { width: 4.6, height: 0.82, depth: 0.14 }, scene);
-    board.position.set(x, 2.0, z);
-    const boardMat = new BABYLON.StandardMaterial(name + "-board-mat", scene);
-    boardMat.diffuseColor = new BABYLON.Color3(0.98, 0.82, 0.22);
-    board.material = boardMat;
-    const face = BABYLON.MeshBuilder.CreatePlane(name + "-face", { width: 4.35, height: 0.68 }, scene);
-    face.position.set(x, 2.0, z - 0.09);
-    face.billboardMode = BABYLON.Mesh.BILLBOARDMODE_ALL;
-    const texture = new BABYLON.DynamicTexture(name + "-texture", { width: 512, height: 128 }, scene);
-    texture.drawText(arrow + " " + label, null, 88, "bold 42px Arial", "#202020", "transparent", true);
-    const faceMat = new BABYLON.StandardMaterial(name + "-face-mat", scene);
-    faceMat.diffuseTexture = texture;
-    faceMat.emissiveColor = new BABYLON.Color3(1, 1, 1);
-    faceMat.backFaceCulling = false;
-    face.material = faceMat;
-  }
-  makeMainRoadSign("arah-kampung", "KAMPUNG", -4, -23, "↑");
-  makeMainRoadSign("arah-ladang", "LADANG", 4, 23, "↓");
-  makeMainRoadSign("arah-bazar", "BAZAR MAKAN", 23, -4, "→");
-  makeMainRoadSign("arah-hutan", "HUTAN", -23, 4, "←");
+  // Rangka jalan terperinci dibina oleh modul berasingan sebelum NPC/kenderaan.
+  if (!window.DTM_BUILD_ROADS) throw new Error("Modul jalan belum dimuatkan.");
+  window.DTM_BUILD_ROADS({ BABYLON, scene, zones });
 
   const player = BABYLON.MeshBuilder.CreateBox("player", { width: 0.8, height: 1.8, depth: 0.6 }, scene);
   player.position.y = 0.9;
