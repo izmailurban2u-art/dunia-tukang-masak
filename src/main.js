@@ -487,7 +487,7 @@
   const portals = {
     KAMPUNG: [{ x: 0, z: -23, label: "AIR TERJUN & REKREASI", target: "airterjun", spawn: { x: -18, z: 0 } }],
     BAZAR: [{ x: 23, z: 0, label: "PASAR BESAR", target: "pasarbesar", spawn: { x: -18, z: 0 } }],
-    HUTAN: [{ x: -23, z: 0, label: "JETI SUNGAI", target: "jetisungai", spawn: { x: 18, z: 0 } }],
+    HUTAN: [{ x: -40, z: -265, label: "JETI SUNGAI", target: "jetisungai", spawn: { x: 18, z: 0 } }],
     AIRTERJUN: [{ x: -24, z: 0, label: "KEMBALI KE KAMPUNG", target: "kampung", spawn: { x: 0, z: 18 } }],
     PASARBESAR: [{ x: -24, z: 0, label: "KEMBALI KE BAZAR", target: "bazar", spawn: { x: -18, z: 0 } }],
     PELABUHANIKAN: [{ x: 24, z: 0, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 0, z: 18 } }],
@@ -527,7 +527,7 @@
     const sideOffset = 2.2;
     const signX = center.x + portal.x * 0.55 + (portal.x === 0 ? -sideOffset : 0);
     const signZ = center.z + portal.z * 0.55 + (portal.z === 0 ? sideOffset : 0);
-    const arrow = portal.x > 0 ? "→" : portal.x < 0 ? "←" : portal.z < 0 ? "↑" : "↓";
+    const arrow = portal.x < 0 && portal.z < 0 ? "↖" : portal.x > 0 && portal.z < 0 ? "↗" : portal.x < 0 && portal.z > 0 ? "↙" : portal.x > 0 && portal.z > 0 ? "↘" : portal.x > 0 ? "→" : portal.x < 0 ? "←" : portal.z < 0 ? "↑" : "↓";
     const post = BABYLON.MeshBuilder.CreateCylinder("direction-post-" + zoneName + index, {
       diameter: 0.16, height: 1.8, tessellation: 8
     }, scene);
@@ -1038,7 +1038,9 @@
       const zone = zones[key];
       return Math.abs(x - zone.x) <= 25 && Math.abs(z - zone.z) <= 25;
     });
-    if (insideZone) return true;
+    // Hutan sebenar berada di A1–M23, bukan hanya sekitar titik sambungan jalan.
+    const insideForestBounds = x >= -275 && x <= -145 && z >= -275 && z <= -45;
+    if (insideZone || insideForestBounds) return true;
     const connectorHalfWidth = 3.5;
     const nearConnector = path => {
       for (let i = 0; i < path.length - 1; i++) {
@@ -1371,7 +1373,7 @@
     interactButton.style.display = nearbyNpc || nearbyAction ? "block" : "none";
     interactButton.textContent = nearbyNpc ? "BORAK: " + nearbyNpc.name.toUpperCase() :
       nearbyAction && nearbyAction.type === "food" ? "PILIH GERAI" : "MASUK / INTERAKSI";
-    const availablePortals = currentInterior ? [] : (portals[currentZoneKey.toUpperCase()] || []);
+    const availablePortals = currentInterior ? [] : (portals[(zones[currentZoneKey].group === "utama" ? currentAreaKey() : currentZoneKey).toUpperCase()] || []);
     const activeZone = zones[currentZoneKey];
     nearbyPortal = availablePortals.find(portal =>
       Math.hypot(
