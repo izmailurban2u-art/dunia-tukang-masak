@@ -809,7 +809,8 @@
   }
   function makePermanentMainTerrainGrid() {
     const size = 550;
-    const cell = 5;
+    // Petak rujukan dibesarkan kepada 10m supaya lebih jelas pada peta yang luas.
+    const cell = 10;
     const count = size / cell;
     const texture = new BABYLON.DynamicTexture("permanent-main-terrain-grid-texture", {
       width: 2048, height: 2048
@@ -818,10 +819,10 @@
     const context = texture.getContext();
     context.clearRect(0, 0, 2048, 2048);
     const cellPixels = 2048 / count;
-    context.strokeStyle = "rgba(235, 248, 255, 0.82)";
-    context.lineWidth = 2;
-    context.fillStyle = "rgba(255, 255, 255, 0.96)";
-    context.font = "bold 17px Arial";
+    context.strokeStyle = "rgba(235, 248, 255, 0.88)";
+    context.lineWidth = 3;
+    context.fillStyle = "rgba(255, 255, 255, 0.98)";
+    context.font = "bold 19px Arial";
     context.textAlign = "center";
     context.textBaseline = "middle";
     context.lineJoin = "round";
@@ -840,22 +841,23 @@
         const px = col * cellPixels;
         const py = row * cellPixels;
         context.strokeRect(px, py, cellPixels, cellPixels);
-        // Kekalkan kod asal bagi grid lama (-95m hingga +95m); petak tambahan diberi kod luar.
-        const gridColumn = col < 36 ? "W" + String(36 - col).padStart(2, "0") : columnCode(col - 36);
-        const gridRow = row < 36 ? "N" + String(36 - row).padStart(2, "0") : String(row - 35).padStart(2, "0");
-        // Pecahkan kod kepada dua baris supaya muat dalam petak 5m tanpa bertindih.
-        // Kod penuh kekal sama: baris atas = lajur, baris bawah = baris.
+        // Kod grid merujuk kedudukan tengah petak 10m dalam sistem koordinat asal.
+        const centerX = x1 + cell / 2;
+        const centerZ = z1 + cell / 2;
+        const oldCol = Math.floor((centerX + 275) / 5);
+        const oldRow = Math.floor((centerZ + 275) / 5);
+        const gridColumn = oldCol < 36 ? "W" + String(36 - oldCol).padStart(2, "0") : columnCode(oldCol - 36);
+        const gridRow = oldRow < 36 ? "N" + String(36 - oldRow).padStart(2, "0") : String(oldRow - 35).padStart(2, "0");
+        const label = gridColumn + gridRow;
         const labelX = px + cellPixels / 2;
         const labelY = py + cellPixels / 2;
-        context.font = "bold 8px Arial";
-        context.lineWidth = 1.2;
+        context.font = "bold 19px Arial";
+        context.lineWidth = 2;
         context.strokeStyle = "rgba(12, 24, 38, 0.92)";
-        context.strokeText(gridColumn, labelX, labelY - 4.2);
-        context.strokeText(gridRow, labelX, labelY + 4.2);
-        context.lineWidth = 0.8;
-        context.strokeStyle = "rgba(235, 248, 255, 0.88)";
-        context.fillText(gridColumn, labelX, labelY - 4.2);
-        context.fillText(gridRow, labelX, labelY + 4.2);
+        context.strokeText(label, labelX, labelY);
+        context.lineWidth = 1;
+        context.strokeStyle = "rgba(235, 248, 255, 0.92)";
+        context.fillText(label, labelX, labelY);
       }
     }
     texture.update();
