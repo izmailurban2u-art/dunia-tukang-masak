@@ -182,7 +182,7 @@
 
   const buildingColliders = [];
   const buildingActions = [];
-  // Grid 10m ialah rujukan lokasi sahaja. Footprint bangunan ikut dimensi yang diberi,
+  // Lot grid 20m ialah rujukan lokasi sahaja. Footprint bangunan ikut dimensi yang diberi,
   // jadi satu bangunan boleh merentasi beberapa petak tanpa mengikut bentuk petak grid.
   function makeBuilding(name, x, z, color, label, width = 5, height = 4.5, depth = 5, actionType = "public", exitSide = "south") {
     width = Math.max(1, Number(width) || 5);
@@ -731,8 +731,10 @@
   };
   function makeDebugGrid(zoneKey, zone) {
     const lines = [];
-    for (let i = 0; i <= 10; i++) {
-      const offset = -25 + i * 5;
+    const lotSize = 20;
+    const lotCount = Math.ceil(50 / lotSize);
+    for (let i = 0; i <= lotCount; i++) {
+      const offset = Math.min(-25 + i * lotSize, 25);
       lines.push([
         new BABYLON.Vector3(zone.x + offset, 0.18, zone.z - 25),
         new BABYLON.Vector3(zone.x + offset, 0.18, zone.z + 25)
@@ -758,18 +760,20 @@
     texture.hasAlpha = true;
     const context = texture.getContext();
     context.clearRect(0, 0, 1024, 1024);
-    context.font = "bold 27px Arial";
     context.textAlign = "center";
     context.textBaseline = "middle";
     context.lineWidth = 3;
     context.strokeStyle = "rgba(12, 24, 38, 0.9)";
     context.fillStyle = "rgba(255, 255, 255, 0.96)";
-    const letters = "ABCDEFGHIJ";
-    for (let row = 0; row < 10; row++) {
-      for (let col = 0; col < 10; col++) {
+    const letters = "ABC";
+    for (let row = 0; row < lotCount; row++) {
+      for (let col = 0; col < lotCount; col++) {
         const label = gridZoneCodes[zoneKey] + "-" + letters[col] + (row + 1);
-        const px = (col + 0.5) * 102.4;
-        const py = (row + 0.5) * 102.4;
+        const lotWidth = Math.min(lotSize, 50 - col * lotSize);
+        const lotDepth = Math.min(lotSize, 50 - row * lotSize);
+        const px = ((col * lotSize) + lotWidth / 2) / 50 * 1024;
+        const py = ((row * lotSize) + lotDepth / 2) / 50 * 1024;
+        context.font = "bold 20px Arial";
         context.strokeText(label, px, py);
         context.fillText(label, px, py);
       }
@@ -809,20 +813,21 @@
   }
   function makePermanentMainTerrainGrid() {
     const size = 550;
-    // Petak rujukan dibesarkan kepada 10m supaya lebih jelas pada peta yang luas.
-    const cell = 10;
-    const count = size / cell;
+    // Satu lot = 20m x 20m (gabungan empat petak 10m terdahulu).
+    // Hujung peta mempunyai jalur separa 10m kerana keluasan peta 550m.
+    const cell = 20;
+    const count = Math.ceil(size / cell);
+    const textureSize = 2048;
     const texture = new BABYLON.DynamicTexture("permanent-main-terrain-grid-texture", {
-      width: 2048, height: 2048
+      width: textureSize, height: textureSize
     }, scene, true);
     texture.hasAlpha = true;
     const context = texture.getContext();
-    context.clearRect(0, 0, 2048, 2048);
-    const cellPixels = 2048 / count;
+    context.clearRect(0, 0, textureSize, textureSize);
+    const pixelsPerMeter = textureSize / size;
     context.strokeStyle = "rgba(235, 248, 255, 0.88)";
     context.lineWidth = 3;
     context.fillStyle = "rgba(255, 255, 255, 0.98)";
-    context.font = "bold 19px Arial";
     context.textAlign = "center";
     context.textBaseline = "middle";
     context.lineJoin = "round";
@@ -830,28 +835,32 @@
       for (let col = 0; col < count; col++) {
         const x1 = -275 + col * cell;
         const z1 = -275 + row * cell;
-        const x2 = x1 + cell;
-        const z2 = z1 + cell;
+        const width = Math.min(cell, size - col * cell);
+        const depth = Math.min(cell, size - row * cell);
+        const x2 = x1 + width;
+        const z2 = z1 + depth;
         const overlapsUrban = ["kota", "bazar"].some(key => {
           const zone = zones[key];
           return x1 < zone.x + 25 && x2 > zone.x - 25 &&
             z1 < zone.z + 25 && z2 > zone.z - 25;
         });
         if (overlapsUrban) continue;
-        const px = col * cellPixels;
-        const py = row * cellPixels;
-        context.strokeRect(px, py, cellPixels, cellPixels);
-        // Kod grid merujuk kedudukan tengah petak 10m dalam sistem koordinat asal.
-        const centerX = x1 + cell / 2;
-        const centerZ = z1 + cell / 2;
+        const px = col * cell * pixelsPerMeter;
+        const py = row * cell * pixelsPerMeter;
+        const cellWidthPixels = width * pixelsPerMeter;
+        const cellHeightPixels = depth * pixelsPerMeter;
+        context.strokeRect(px, py, cellWidthPixels, cellHeightPixels);
+        // Kod lot kekal berpandukan koordinat grid asal 5m.
+        const centerX = x1 + width / 2;
+        const centerZ = z1 + depth / 2;
         const oldCol = Math.floor((centerX + 275) / 5);
         const oldRow = Math.floor((centerZ + 275) / 5);
         const gridColumn = oldCol < 36 ? "W" + String(36 - oldCol).padStart(2, "0") : columnCode(oldCol - 36);
         const gridRow = oldRow < 36 ? "N" + String(36 - oldRow).padStart(2, "0") : String(oldRow - 35).padStart(2, "0");
         const label = gridColumn + gridRow;
-        const labelX = px + cellPixels / 2;
-        const labelY = py + cellPixels / 2;
-        context.font = "bold 19px Arial";
+        const labelX = px + cellWidthPixels / 2;
+        const labelY = py + cellHeightPixels / 2;
+        context.font = "bold 14px Arial";
         context.lineWidth = 2;
         context.strokeStyle = "rgba(12, 24, 38, 0.92)";
         context.strokeText(label, labelX, labelY);
