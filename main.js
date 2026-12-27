@@ -1146,7 +1146,10 @@
   function setMoveTarget(target) {
     moveTarget = target;
     movePath = currentInterior ? [] : findWalkPath(player.position, target);
-    if (!movePath.length) moveTarget = null;
+    if (!movePath.length) {
+      moveTarget = null;
+      showTemporaryStatus("Laluan belum dapat dicapai dari lokasi sekarang.", 3500);
+    }
   }
 
   applyActiveMap();
