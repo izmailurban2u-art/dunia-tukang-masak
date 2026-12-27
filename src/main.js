@@ -912,6 +912,7 @@
   const activePointers = new Map();
   let pinchStartDistance = 0;
   let pinchStartRadius = camera.radius;
+  let gesturePinching = false;
   let moveTarget = null;
   let movePath = [];
   let lastTapTime = 0;
@@ -928,6 +929,7 @@
       const pts = Array.from(activePointers.values());
       pinchStartDistance = pointerDistance(pts[0], pts[1]);
       pinchStartRadius = camera.radius;
+      gesturePinching = true;
       pts.forEach(point => { point.dragged = true; });
     }
   });
@@ -949,6 +951,8 @@
       }
       return;
     }
+    // Selepas cubit, jangan anggap jari yang tinggal sebagai seretan satu jari.
+    if (gesturePinching) return;
     if (Math.hypot(event.clientX - point.startX, event.clientY - point.startY) > 8) {
       point.dragged = true;
       // Peta bergerak sehala dengan jari. Kira paksi daripada kamera sebenar,
@@ -969,6 +973,7 @@
     const start = activePointers.get(event.pointerId);
     activePointers.delete(event.pointerId);
     if (activePointers.size || !start) return;
+    gesturePinching = false;
     const moved = start.dragged || Math.hypot(event.clientX - start.startX, event.clientY - start.startY) > 14;
     if (moved || currentInterior) return;
     const now = Date.now();
@@ -1003,7 +1008,10 @@
     ));
   }
   canvas.addEventListener("pointerup", finishCanvasPointer);
-  canvas.addEventListener("pointercancel", event => activePointers.delete(event.pointerId));
+  canvas.addEventListener("pointercancel", event => {
+    activePointers.delete(event.pointerId);
+    if (!activePointers.size) gesturePinching = false;
+  });
   canvas.addEventListener("wheel", event => {
     camera.radius = BABYLON.Scalar.Clamp(
       camera.radius + event.deltaY * 0.035,
