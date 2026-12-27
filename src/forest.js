@@ -1,0 +1,263 @@
+(function () {
+  "use strict";
+
+  window.DTM_BUILD_FOREST = function ({ BABYLON, scene, zones, buildingColliders }) {
+    const center = zones.hutan;
+    if (!center) throw new Error("Zon Hutan tidak ditemui.");
+
+    const color = (r, g, b) => new BABYLON.Color3(r, g, b);
+    const material = (name, rgb, roughness = 1) => {
+      const m = new BABYLON.StandardMaterial(name, scene);
+      m.diffuseColor = color(rgb[0], rgb[1], rgb[2]);
+      m.specularColor = color(0.08, 0.08, 0.08);
+      m.roughness = roughness;
+      return m;
+    };
+
+    const bark = material("forest-bark", [0.30, 0.19, 0.11]);
+    const barkLight = material("forest-bark-light", [0.43, 0.28, 0.16]);
+    const leafDark = material("forest-leaf-dark", [0.075, 0.25, 0.105]);
+    const leafMid = material("forest-leaf-mid", [0.12, 0.36, 0.15]);
+    const leafLight = material("forest-leaf-light", [0.22, 0.43, 0.17]);
+    const fernMat = material("forest-fern", [0.18, 0.39, 0.13]);
+    const bushMat = material("forest-bush", [0.12, 0.31, 0.12]);
+    const stoneMat = material("forest-stone", [0.34, 0.37, 0.32]);
+    const pathMat = material("forest-earth-path", [0.48, 0.36, 0.23]);
+    const pathEdgeMat = material("forest-path-edge", [0.30, 0.27, 0.19]);
+    const woodMat = material("forest-fallen-wood", [0.34, 0.22, 0.12]);
+    const flowerMats = [
+      material("forest-flower-yellow", [0.95, 0.72, 0.18]),
+      material("forest-flower-white", [0.88, 0.86, 0.70]),
+      material("forest-flower-pink", [0.78, 0.34, 0.43])
+    ];
+
+    const at = (x, z) => ({ x: center.x + x, z: center.z + z });
+    const groundPatch = (name, x, z, width, depth, mat, y = 0.055) => {
+      const p = BABYLON.MeshBuilder.CreateGround(name, { width, height: depth }, scene);
+      p.position.set(center.x + x, y, center.z + z);
+      p.material = mat;
+      p.isPickable = false;
+      return p;
+    };
+
+    // Laluan tanah menghubungkan jalan utama dengan portal tanpa menutup ruang portal.
+    groundPatch("forest-portal-clearing", -19, 0, 10, 11, pathMat, 0.061);
+    const pathPoints = [[1, 0], [-3, -3.2], [-9, -4.1], [-15, -3.5], [-20, -1.1], [-22, 0]]
+      .map(([x, z]) => at(x, z));
+    const left = [], right = [];
+    for (let i = 0; i < pathPoints.length; i++) {
+      const p = pathPoints[i];
+      const a = pathPoints[Math.max(0, i - 1)];
+      const b = pathPoints[Math.min(pathPoints.length - 1, i + 1)];
+      const dx = b.x - a.x, dz = b.z - a.z;
+      const len = Math.max(0.001, Math.hypot(dx, dz));
+      const nx = -dz / len, nz = dx / len;
+      left.push(new BABYLON.Vector3(p.x + nx * 1.55, 0.075, p.z + nz * 1.55));
+      right.push(new BABYLON.Vector3(p.x - nx * 1.55, 0.075, p.z - nz * 1.55));
+    }
+    const trail = BABYLON.MeshBuilder.CreateRibbon("forest-winding-dirt-trail", {
+      pathArray: [left, right],
+      sideOrientation: BABYLON.Mesh.DOUBLESIDE
+    }, scene);
+    trail.material = pathMat;
+    trail.isPickable = false;
+
+    // Pokok teduhan tropika: batang bertekstur warna dan beberapa lapisan kanopi.
+    function broadleaf(name, x, z, scale = 1, variant = 0) {
+      const p = at(x, z);
+      const height = (4.8 + (variant % 3) * 0.65) * scale;
+      const trunk = BABYLON.MeshBuilder.CreateCylinder(name + "-trunk", {
+        height, diameterTop: 0.30 * scale, diameterBottom: 0.62 * scale, tessellation: 7
+      }, scene);
+      trunk.position.set(p.x, height / 2, p.z);
+      trunk.material = variant % 2 ? barkLight : bark;
+      trunk.isPickable = false;
+      buildingColliders.push({
+        x: p.x, z: p.z, halfWidth: 0.48 * scale, halfDepth: 0.48 * scale
+      });
+
+      const crownY = height * 0.79;
+      const crownScale = 2.25 * scale;
+      const crowns = [
+        { x: 0, y: 0, z: 0, s: 1, mat: leafDark },
+        { x: -0.85, y: -0.18, z: 0.12, s: 0.72, mat: leafMid },
+        { x: 0.78, y: -0.12, z: -0.18, s: 0.78, mat: leafLight },
+        { x: 0.12, y: 0.48, z: 0.28, s: 0.72, mat: leafMid }
+      ];
+      crowns.forEach((c, i) => {
+        const crown = BABYLON.MeshBuilder.CreateSphere(name + "-crown-" + i, {
+          diameter: crownScale * c.s, segments: 6
+        }, scene);
+        crown.position.set(p.x + c.x * scale, crownY + c.y * scale, p.z + c.z * scale);
+        crown.scaling.y = 0.72;
+        crown.material = c.mat;
+        crown.isPickable = false;
+      });
+    }
+
+    function palm(name, x, z, scale = 1) {
+      const p = at(x, z);
+      const height = 5.6 * scale;
+      const trunk = BABYLON.MeshBuilder.CreateCylinder(name + "-trunk", {
+        height, diameterTop: 0.22 * scale, diameterBottom: 0.42 * scale, tessellation: 7
+      }, scene);
+      trunk.position.set(p.x, height / 2, p.z);
+      trunk.rotation.z = -0.06;
+      trunk.material = barkLight;
+      trunk.isPickable = false;
+      buildingColliders.push({ x: p.x, z: p.z, halfWidth: 0.38 * scale, halfDepth: 0.38 * scale });
+
+      for (let i = 0; i < 7; i++) {
+        const angle = i * Math.PI * 2 / 7;
+        const frond = BABYLON.MeshBuilder.CreateSphere(name + "-frond-" + i, {
+          diameter: 3.25 * scale, segments: 5
+        }, scene);
+        frond.scaling.set(1.25, 0.10, 0.30);
+        frond.position.set(
+          p.x + Math.cos(angle) * 1.15 * scale,
+          height - 0.12 * scale,
+          p.z + Math.sin(angle) * 1.15 * scale
+        );
+        frond.rotation.y = -angle;
+        frond.material = i % 2 ? leafMid : leafDark;
+        frond.isPickable = false;
+      }
+    }
+
+    function bush(name, x, z, scale = 1) {
+      const p = at(x, z);
+      for (let i = 0; i < 3; i++) {
+        const clump = BABYLON.MeshBuilder.CreateSphere(name + "-" + i, {
+          diameter: 1.35 * scale, segments: 5
+        }, scene);
+        clump.position.set(p.x + (i - 1) * 0.48 * scale, 0.48 * scale, p.z + (i % 2) * 0.22 * scale);
+        clump.scaling.y = 0.75;
+        clump.material = i === 1 ? leafMid : bushMat;
+        clump.isPickable = false;
+      }
+    }
+
+    function fern(name, x, z, scale = 1) {
+      const p = at(x, z);
+      for (let i = 0; i < 6; i++) {
+        const angle = i * Math.PI / 3;
+        const leaf = BABYLON.MeshBuilder.CreateSphere(name + "-leaf-" + i, {
+          diameter: 1.5 * scale, segments: 5
+        }, scene);
+        leaf.scaling.set(1.05, 0.10, 0.25);
+        leaf.position.set(p.x + Math.cos(angle) * 0.52 * scale, 0.30 * scale, p.z + Math.sin(angle) * 0.52 * scale);
+        leaf.rotation.y = -angle;
+        leaf.material = fernMat;
+        leaf.isPickable = false;
+      }
+    }
+
+    function rock(name, x, z, scale = 1) {
+      const p = at(x, z);
+      const stone = BABYLON.MeshBuilder.CreateSphere(name, { diameter: 1.35 * scale, segments: 5 }, scene);
+      stone.position.set(p.x, 0.38 * scale, p.z);
+      stone.scaling.set(1.25, 0.62, 0.9);
+      stone.rotation.y = (x + z) * 0.17;
+      stone.material = stoneMat;
+      stone.isPickable = false;
+    }
+
+    function fallenLog(name, x, z, length = 3.2, angle = 0) {
+      const p = at(x, z);
+      const log = BABYLON.MeshBuilder.CreateCylinder(name, {
+        height: length, diameter: 0.48, tessellation: 7
+      }, scene);
+      log.position.set(p.x, 0.34, p.z);
+      log.rotation.z = Math.PI / 2;
+      log.rotation.y = angle;
+      log.material = woodMat;
+      log.isPickable = false;
+      buildingColliders.push({
+        x: p.x, z: p.z,
+        halfWidth: Math.abs(Math.cos(angle) * length / 2) + 0.35,
+        halfDepth: Math.abs(Math.sin(angle) * length / 2) + 0.35
+      });
+    }
+
+    function flowers(name, x, z, count = 5, matIndex = 0) {
+      const p = at(x, z);
+      for (let i = 0; i < count; i++) {
+        const ox = ((i * 7) % 5 - 2) * 0.34;
+        const oz = ((i * 3) % 5 - 2) * 0.28;
+        const stem = BABYLON.MeshBuilder.CreateCylinder(name + "-stem-" + i, {
+          height: 0.42, diameter: 0.045, tessellation: 4
+        }, scene);
+        stem.position.set(p.x + ox, 0.21, p.z + oz);
+        stem.material = fernMat;
+        const bloom = BABYLON.MeshBuilder.CreateSphere(name + "-bloom-" + i, {
+          diameter: 0.22, segments: 5
+        }, scene);
+        bloom.position.set(p.x + ox, 0.43, p.z + oz);
+        bloom.material = flowerMats[matIndex % flowerMats.length];
+        stem.isPickable = bloom.isPickable = false;
+      }
+    }
+
+    // Lingkaran pokok di pinggir membingkai kawasan, tetapi ruang tengah kekal mudah diteroka.
+    [
+      [-19, -19, 1.08], [-9, -21, 0.96], [2, -21, 1.12], [13, -19, 1.02],
+      [20, -13, 1.08], [-21, -12, 0.94], [-21, 13, 1.08], [-14, 20, 1.02],
+      [-3, 21, 1.12], [9, 20, 0.98], [19, 17, 1.08], [21, 7, 0.94],
+      [20, -6, 1.04], [-13, 12, 0.92], [8, 13, 1.06], [14, -13, 0.96],
+      [-7, -14, 1.02], [4, -13, 0.92]
+    ].forEach((v, i) => broadleaf("forest-tree-" + i, v[0], v[1], v[2], i));
+
+    palm("forest-palm-1", 15, 3, 0.92);
+    palm("forest-palm-2", -7, 16, 0.82);
+    palm("forest-palm-3", 5, -19, 0.78);
+
+    [
+      [-16, -8, 0.9], [-12, 8, 0.85], [-5, 14, 0.9], [5, 12, 0.8],
+      [14, 10, 0.95], [17, -10, 0.82], [7, -16, 0.82], [-9, 17, 0.78]
+    ].forEach((v, i) => bush("forest-bush-" + i, v[0], v[1], v[2]));
+
+    [
+      [-17, 5], [-10, -17], [0, 17], [11, 7], [18, -17], [-4, 8], [12, -5]
+    ].forEach((p, i) => fern("forest-fern-" + i, p[0], p[1], 0.8 + (i % 2) * 0.18));
+
+    [[-18, -14], [-15, 14], [17, 13], [19, -2], [2, 18], [-5, -19]].forEach((p, i) =>
+      rock("forest-rock-" + i, p[0], p[1], 0.75 + (i % 3) * 0.18)
+    );
+
+    fallenLog("forest-fallen-log-1", 10, -7, 3.4, 0.25);
+    fallenLog("forest-fallen-log-2", -5, 17, 2.6, -0.45);
+
+    flowers("forest-flowers-yellow", 2, 8, 6, 0);
+    flowers("forest-flowers-white", 16, 5, 5, 1);
+    flowers("forest-flowers-pink", -12, 15, 5, 2);
+
+    // Papan kecil di pintu masuk; portal Jeti Sungai kekal diuruskan oleh main.js.
+    const signPost = BABYLON.MeshBuilder.CreateCylinder("forest-trail-sign-post", {
+      height: 1.8, diameter: 0.13, tessellation: 6
+    }, scene);
+    const signAt = at(3.2, 5.2);
+    signPost.position.set(signAt.x, 0.9, signAt.z);
+    signPost.material = bark;
+    const signBoard = BABYLON.MeshBuilder.CreateBox("forest-trail-sign-board", {
+      width: 3.4, height: 0.72, depth: 0.13
+    }, scene);
+    signBoard.position.set(signAt.x, 1.72, signAt.z);
+    signBoard.material = pathEdgeMat;
+    const signFace = BABYLON.MeshBuilder.CreatePlane("forest-trail-sign-face", {
+      width: 3.15, height: 0.52
+    }, scene);
+    signFace.position.set(signAt.x, 1.72, signAt.z - 0.08);
+    const signTexture = new BABYLON.DynamicTexture("forest-trail-sign-texture", {
+      width: 512, height: 128
+    }, scene);
+    signTexture.drawText("LALUAN HUTAN", null, 82, "bold 48px Arial", "#f4e8c8", "transparent", true);
+    const signMat = new BABYLON.StandardMaterial("forest-trail-sign-face-mat", scene);
+    signMat.diffuseTexture = signTexture;
+    signMat.emissiveColor = color(0.35, 0.32, 0.24);
+    signMat.backFaceCulling = false;
+    signFace.material = signMat;
+    signPost.isPickable = signBoard.isPickable = signFace.isPickable = false;
+
+    return { trees: 21, path: trail, portalManagedExternally: true };
+  };
+})();
