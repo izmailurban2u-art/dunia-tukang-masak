@@ -464,7 +464,7 @@
       ? nearestZoneKeyAt(player.position.x, player.position.z)
       : currentZoneKey;
   }
-  let mapLabelsVisible = false;
+  let mapLabelsVisible = true;
   function applyActiveMap() {
     const center=zones[currentZoneKey], group=center.group;
     scene.meshes.forEach(mesh=>{
@@ -788,17 +788,19 @@
     mapLabelMeshes.forEach(label => {
       const labelGroup = zones[nearestZoneKeyAt(label.position.x, label.position.z)].group;
       const kind = label.metadata && label.metadata.labelKind;
-      const visibleAtZoom = mode === "overview" ? kind === "zone" || kind === "road" :
-        mode === "street" ? kind === "building" || kind === "road" : kind === "building";
+      // Nama semua bangunan kekal kelihatan pada setiap tahap zum untuk panduan lokasi.
+      const visibleAtZoom = kind === "building" ||
+        (mode === "overview" && kind === "zone") ||
+        (mode !== "detail" && kind === "road");
       label.isVisible = mapLabelsVisible && labelGroup === group && visibleAtZoom;
     });
   }
 
   const viewButton = document.createElement("button");
   viewButton.type = "button";
-  viewButton.textContent = "👁️";
-  viewButton.setAttribute("aria-label", "Papar nama kawasan dan bangunan");
-  viewButton.title = "Papar nama kawasan dan bangunan";
+  viewButton.textContent = "✕";
+  viewButton.setAttribute("aria-label", "Sembunyikan nama kawasan dan bangunan");
+  viewButton.title = "Sembunyikan nama kawasan dan bangunan";
   Object.assign(viewButton.style, {
     position: "fixed", top: "58px", right: "14px", zIndex: "40",
     border: "2px solid #fff", borderRadius: "50%", width: "48px", height: "48px",
@@ -824,18 +826,27 @@
     return Math.hypot(a.x - b.x, a.y - b.y);
   }
   canvas.addEventListener("pointerdown", event => {
-    activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (canvas.setPointerCapture) canvas.setPointerCapture(event.pointerId);
+    activePointers.set(event.pointerId, {
+      x: event.clientX, y: event.clientY,
+      startX: event.clientX, startY: event.clientY, dragged: false
+    });
     if (activePointers.size === 2) {
       const pts = Array.from(activePointers.values());
       pinchStartDistance = pointerDistance(pts[0], pts[1]);
       pinchStartRadius = camera.radius;
+      pts.forEach(point => { point.dragged = true; });
       moveTarget = null;
       movePath = [];
     }
   });
   canvas.addEventListener("pointermove", event => {
-    if (!activePointers.has(event.pointerId)) return;
-    activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const point = activePointers.get(event.pointerId);
+    if (!point) return;
+    const dx = event.clientX - point.x;
+    const dy = event.clientY - point.y;
+    point.x = event.clientX;
+    point.y = event.clientY;
     if (activePointers.size >= 2) {
       const pts = Array.from(activePointers.values()).slice(0, 2);
       const distance = pointerDistance(pts[0], pts[1]);
@@ -844,6 +855,20 @@
           pinchStartRadius * pinchStartDistance / Math.max(1, distance), 22, 105
         );
       }
+      return;
+    }
+    if (Math.hypot(event.clientX - point.startX, event.clientY - point.startY) > 8) {
+      point.dragged = true;
+      moveTarget = null;
+      movePath = [];
+      // Seret satu jari mengalihkan pandangan kamera, bukan menggerakkan avatar.
+      const scale = camera.radius / Math.max(320, canvas.clientHeight) * 1.65;
+      const rightX = -Math.sin(camera.alpha);
+      const rightZ = Math.cos(camera.alpha);
+      const backX = Math.cos(camera.alpha);
+      const backZ = Math.sin(camera.alpha);
+      camera.target.x += -dx * scale * rightX + dy * scale * backX;
+      camera.target.z += -dx * scale * rightZ + dy * scale * backZ;
     }
   });
   function finishCanvasPointer(event) {
@@ -851,8 +876,8 @@
     const start = activePointers.get(event.pointerId);
     activePointers.delete(event.pointerId);
     if (activePointers.size || !start) return;
-    const moved = Math.hypot(event.clientX - start.x, event.clientY - start.y);
-    if (moved > 14 || currentInterior) return;
+    const moved = start.dragged || Math.hypot(event.clientX - start.startX, event.clientY - start.startY) > 14;
+    if (moved || currentInterior) return;
     const now = Date.now();
     if (now - lastTapTime < 250) return;
     lastTapTime = now;
