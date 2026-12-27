@@ -465,11 +465,20 @@
       : currentZoneKey;
   }
   let mapLabelsVisible = true;
+  let debugGridVisible = false;
+  const mapGridMeshes = [];
+  function refreshMapGrid() {
+    const group = zones[currentZoneKey].group;
+    mapGridMeshes.forEach(mesh => {
+      mesh.isVisible = debugGridVisible &&
+        mesh.metadata && mesh.metadata.gridGroup === group;
+    });
+  }
   function applyActiveMap() {
     const center=zones[currentZoneKey], group=center.group;
     scene.meshes.forEach(mesh=>{
       if(mesh===player||mesh===head||mesh.name==="world-ground"||mesh.name.startsWith("interior-")){mesh.isVisible=mesh.name!=="world-ground";return;}
-      if (mesh.metadata && mesh.metadata.isMapLabel) {
+      if (mesh.metadata && (mesh.metadata.isMapLabel || mesh.metadata.isMapGrid)) {
         mesh.isVisible = false;
         return;
       }
@@ -479,6 +488,7 @@
     camera.target.set(center.x,1.4,center.z);
     lastMapLabelState = "";
     refreshMapLabels();
+    refreshMapGrid();
   }
   const portals = {
     KOTA: [
@@ -735,7 +745,7 @@
   window.addEventListener("keydown", e => { keys[e.key.toLowerCase()] = true; });
   window.addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
 
-  // Ikon mata: paparkan label lokasi terus di atas kawasan dan bangunan.
+  // Nama kawasan/bangunan kekal sebagai panduan; ikon mata mengawal grid koordinat sementara.
   const mapLabelMeshes = [];
   function makeMapLabel(name, label, x, y, z, width, labelKind = "building") {
     const plane = BABYLON.MeshBuilder.CreatePlane("map-label-" + name, {
@@ -777,6 +787,77 @@
     ["jalan-hutan", "JALAN KE HUTAN", -32, 1.4, 0, 6.5]
   ].forEach(args => makeMapLabel(...args.slice(0, 6), "road"));
 
+  // Grid debug sementara: 10x10 petak bagi setiap kawasan, koordinat huruf + nombor.
+  const gridZoneCodes = {
+    kota: "K", kampung: "KG", ladang: "L", bazar: "B", hutan: "H",
+    airterjun: "AT", pasarbesar: "PB", pelabuhanikan: "PI", jetisungai: "JS"
+  };
+  function makeDebugGrid(zoneKey, zone) {
+    const lines = [];
+    for (let i = 0; i <= 10; i++) {
+      const offset = -25 + i * 5;
+      lines.push([
+        new BABYLON.Vector3(zone.x + offset, 0.13, zone.z - 25),
+        new BABYLON.Vector3(zone.x + offset, 0.13, zone.z + 25)
+      ]);
+      lines.push([
+        new BABYLON.Vector3(zone.x - 25, 0.13, zone.z + offset),
+        new BABYLON.Vector3(zone.x + 25, 0.13, zone.z + offset)
+      ]);
+    }
+    const gridLines = BABYLON.MeshBuilder.CreateLineSystem("debug-grid-lines-" + zoneKey, {
+      lines, updatable: false
+    }, scene);
+    gridLines.color = new BABYLON.Color3(0.94, 0.98, 1);
+    gridLines.alpha = 0.78;
+    gridLines.isPickable = false;
+    gridLines.metadata = { isMapGrid: true, gridGroup: zone.group };
+    gridLines.isVisible = false;
+    mapGridMeshes.push(gridLines);
+
+    const texture = new BABYLON.DynamicTexture("debug-grid-coordinates-" + zoneKey, {
+      width: 1024, height: 1024
+    }, scene, true);
+    texture.hasAlpha = true;
+    const context = texture.getContext();
+    context.clearRect(0, 0, 1024, 1024);
+    context.font = "bold 27px Arial";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.lineWidth = 3;
+    context.strokeStyle = "rgba(12, 24, 38, 0.9)";
+    context.fillStyle = "rgba(255, 255, 255, 0.96)";
+    const letters = "ABCDEFGHIJ";
+    for (let row = 0; row < 10; row++) {
+      for (let col = 0; col < 10; col++) {
+        const label = gridZoneCodes[zoneKey] + "-" + letters[col] + (row + 1);
+        const px = (col + 0.5) * 102.4;
+        const py = (row + 0.5) * 102.4;
+        context.strokeText(label, px, py);
+        context.fillText(label, px, py);
+      }
+    }
+    texture.update();
+
+    const coordinatePlane = BABYLON.MeshBuilder.CreateGround("debug-grid-coordinates-plane-" + zoneKey, {
+      width: 50, height: 50, subdivisions: 1
+    }, scene);
+    coordinatePlane.position.set(zone.x, 0.155, zone.z);
+    const coordinateMaterial = new BABYLON.StandardMaterial("debug-grid-coordinates-mat-" + zoneKey, scene);
+    coordinateMaterial.diffuseTexture = texture;
+    coordinateMaterial.opacityTexture = texture;
+    coordinateMaterial.emissiveColor = new BABYLON.Color3(1, 1, 1);
+    coordinateMaterial.disableLighting = true;
+    coordinateMaterial.backFaceCulling = false;
+    coordinateMaterial.alpha = 0.94;
+    coordinatePlane.material = coordinateMaterial;
+    coordinatePlane.isPickable = false;
+    coordinatePlane.metadata = { isMapGrid: true, gridGroup: zone.group };
+    coordinatePlane.isVisible = false;
+    mapGridMeshes.push(coordinatePlane);
+  }
+  Object.entries(zones).forEach(([key, zone]) => makeDebugGrid(key, zone));
+
   let lastMapLabelState = "";
   function refreshMapLabels() {
     const radius = camera.radius;
@@ -798,9 +879,9 @@
 
   const viewButton = document.createElement("button");
   viewButton.type = "button";
-  viewButton.textContent = "✕";
-  viewButton.setAttribute("aria-label", "Sembunyikan nama kawasan dan bangunan");
-  viewButton.title = "Sembunyikan nama kawasan dan bangunan";
+  viewButton.textContent = "👁️";
+  viewButton.setAttribute("aria-label", "Papar grid koordinat");
+  viewButton.title = "Papar grid koordinat";
   Object.assign(viewButton.style, {
     position: "fixed", top: "58px", right: "14px", zIndex: "40",
     border: "2px solid #fff", borderRadius: "50%", width: "48px", height: "48px",
@@ -808,12 +889,11 @@
   });
   document.getElementById("game-shell").appendChild(viewButton);
   viewButton.addEventListener("click", () => {
-    mapLabelsVisible = !mapLabelsVisible;
-    lastMapLabelState = "";
-    refreshMapLabels();
-    viewButton.textContent = mapLabelsVisible ? "✕" : "👁️";
-    viewButton.setAttribute("aria-label", mapLabelsVisible ? "Sembunyikan nama kawasan dan bangunan" : "Papar nama kawasan dan bangunan");
-    viewButton.title = mapLabelsVisible ? "Sembunyikan nama kawasan dan bangunan" : "Papar nama kawasan dan bangunan";
+    debugGridVisible = !debugGridVisible;
+    refreshMapGrid();
+    viewButton.textContent = debugGridVisible ? "✕" : "👁️";
+    viewButton.setAttribute("aria-label", debugGridVisible ? "Sembunyikan grid koordinat" : "Papar grid koordinat");
+    viewButton.title = debugGridVisible ? "Sembunyikan grid koordinat" : "Papar grid koordinat";
   });
 
   const activePointers = new Map();
