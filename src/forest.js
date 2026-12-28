@@ -135,8 +135,8 @@
         const clump = BABYLON.MeshBuilder.CreateSphere(name + "-" + i, {
           diameter: 1.35 * scale, segments: 5
         }, scene);
-        clump.position.set(p.x + (i - 1) * 0.48 * scale, 0.48 * scale, p.z + (i % 2) * 0.22 * scale);
-        clump.scaling.y = 0.75;
+        clump.position.set(p.x + (i - 1) * 0.48 * scale, 0.28 * scale, p.z + (i % 2) * 0.22 * scale);
+        clump.scaling.set(1.25, 0.34, 1.05);
         clump.material = i === 1 ? leafMid : bushMat;
         clump.isPickable = false;
       }
@@ -212,7 +212,11 @@
       [-56, 34, 1.08], [-12, 42, 1.02], [22, 38, 1.10], [57, 48, 0.98],
       [-57, 76, 1.02], [-28, 100, 1.08], [18, 91, 0.96], [54, 91, 1.10],
       [-48, 113, 0.98], [42, 115, 1.04]
-    ].forEach((v, i) => broadleaf("forest-tree-" + i, v[0], v[1], v[2], i));
+    ].forEach((v, i) => {
+      if (!nearForestTrail(v[0], v[1], 8.5) && Math.hypot(v[0] + 55, v[1] + 105) > 15) {
+        broadleaf("forest-tree-" + i, v[0], v[1], v[2], i);
+      }
+    });
 
     // Kanopi tambahan: grid rawak tetap supaya hutan benar-benar padat,
     // tetapi lorong denai dan ruang portal dibiarkan lapang.
@@ -235,36 +239,34 @@
     }
 
     let denseTreeCount = 0;
-    for (let z = -112; z <= 112; z += 8) {
-      for (let x = -62; x <= 62; x += 8) {
+    for (let z = -112; z <= 112 && denseTreeCount < 173; z += 7.5) {
+      for (let x = -62; x <= 62 && denseTreeCount < 173; x += 7.5) {
         const jx = (forestNoise(x, z) - 0.5) * 4.2;
         const jz = (forestNoise(x + 19, z - 13) - 0.5) * 4.2;
         const tx = x + jx, tz = z + jz;
         const chance = forestNoise(x + 73, z + 29);
         const inPortalClearing = Math.hypot(tx + 55, tz + 105) < 15;
-        if (chance < 0.66 || inPortalClearing || nearForestTrail(tx, tz, 6.2)) continue;
+        if (chance < 0.28 || inPortalClearing || nearForestTrail(tx, tz, 9.5)) continue;
         const scale = 0.78 + forestNoise(x - 31, z + 57) * 0.48;
         broadleaf("forest-dense-tree-" + denseTreeCount, tx, tz, scale, denseTreeCount + 3);
         denseTreeCount++;
       }
     }
 
-    palm("forest-palm-1", 43, -20, 0.92);
-    palm("forest-palm-2", -4, 73, 0.82);
-    palm("forest-palm-3", 38, 65, 0.78);
+    // Tiada pokok kelapa: fokus pada pokok hutan tropika berkanopi lebar.
 
     [
       [-43, -88, 0.9], [-26, -58, 0.85], [35, -88, 0.9], [42, -48, 0.8],
       [-48, -22, 0.95], [36, -5, 0.82], [45, 32, 0.82], [-40, 83, 0.78]
     ].forEach((v, i) => bush("forest-bush-" + i, v[0], v[1], v[2]));
     let undergrowthCount = 0;
-    for (let z = -108; z <= 108; z += 13) {
-      for (let x = -58; x <= 58; x += 13) {
+    for (let z = -108; z <= 108; z += 10) {
+      for (let x = -58; x <= 58; x += 10) {
         const jx = (forestNoise(x + 7, z + 11) - 0.5) * 5;
         const jz = (forestNoise(x - 17, z + 23) - 0.5) * 5;
-        if (forestNoise(x + 101, z - 37) < 0.42) continue;
-        if (Math.hypot(x + jx + 55, z + jz + 105) < 13) continue;
-        if (nearForestTrail(x + jx, z + jz, 4.4)) continue;
+        if (forestNoise(x + 101, z - 37) < 0.62) continue;
+        if (Math.hypot(x + jx + 55, z + jz + 105) < 17) continue;
+        if (nearForestTrail(x + jx, z + jz, 9.5)) continue;
         bush("forest-understory-bush-" + undergrowthCount, x + jx, z + jz, 0.72 + forestNoise(x, z) * 0.5);
         undergrowthCount++;
       }
@@ -276,8 +278,8 @@
     let fernCount = 0;
     for (let z = -104; z <= 104; z += 17) {
       for (let x = -56; x <= 56; x += 17) {
-        if (forestNoise(x + 211, z + 91) < 0.34) continue;
-        if (Math.hypot(x + 55, z + 105) < 12 || nearForestTrail(x, z, 3.8)) continue;
+        if (forestNoise(x + 211, z + 91) < 0.5) continue;
+        if (Math.hypot(x + 55, z + 105) < 17 || nearForestTrail(x, z, 8.5)) continue;
         fern("forest-floor-fern-" + fernCount, x, z, 0.72 + forestNoise(x - 9, z + 5) * 0.42);
         fernCount++;
       }
@@ -321,6 +323,6 @@
     signFace.material = signMat;
     signPost.isPickable = signBoard.isPickable = signFace.isPickable = false;
 
-    return { trees: 27 + denseTreeCount, undergrowth: undergrowthCount, ferns: fernCount, path: trail, portalManagedExternally: true };
+    return { trees: 27 + denseTreeCount, targetLargeTrees: 200, undergrowth: undergrowthCount, ferns: fernCount, clearTrailWidth: 19, portalManagedExternally: true };
   };
 })();
