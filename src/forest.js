@@ -276,6 +276,71 @@
     }
     if (treeCount !== 2000) throw new Error("Hutan gagal membina 2,000 pokok: " + treeCount);
 
+    // Dua pokok kanopi gergasi sebagai mercu tanda hutan matang berusia sekitar 100 tahun.
+    // Kedudukan dipilih jauh daripada laluan tanah dan ruang portal.
+    function ancientCanopyTree(name, x, z, height, crownSpread, variant) {
+      const p = at(x, z);
+      const trunkHeight = height * 0.72;
+      const trunk = BABYLON.MeshBuilder.CreateCylinder(name + "-massive-trunk", {
+        height: trunkHeight, diameterTop: 1.05, diameterBottom: 2.25, tessellation: 12
+      }, scene);
+      trunk.position.set(p.x, trunkHeight / 2, p.z);
+      trunk.material = barkLight;
+      trunk.isPickable = false;
+
+      // Akar banir besar yang melebar di pangkal batang.
+      for (let i = 0; i < 7; i++) {
+        const angle = i * Math.PI * 2 / 7 + variant * 0.31;
+        const root = BABYLON.MeshBuilder.CreateCylinder(name + "-buttress-root-" + i, {
+          height: 4.2, diameterTop: 0.20, diameterBottom: 0.82, tessellation: 7
+        }, scene);
+        root.position.set(p.x + Math.cos(angle) * 1.65, 0.62, p.z + Math.sin(angle) * 1.65);
+        root.scaling.set(1.0, 0.72, 1.65);
+        root.rotation.z = Math.cos(angle) * 0.72;
+        root.rotation.x = Math.sin(angle) * 0.72;
+        root.rotation.y = -angle;
+        root.material = bark;
+        root.isPickable = false;
+      }
+
+      // Cabang utama menyebarkan kanopi jauh melepasi batang.
+      for (let i = 0; i < 5; i++) {
+        const angle = i * Math.PI * 2 / 5 + variant * 0.2;
+        const branch = BABYLON.MeshBuilder.CreateCylinder(name + "-branch-" + i, {
+          height: crownSpread * 0.48, diameterTop: 0.24, diameterBottom: 0.62, tessellation: 7
+        }, scene);
+        branch.position.set(p.x + Math.cos(angle) * crownSpread * 0.19, trunkHeight * 0.91,
+          p.z + Math.sin(angle) * crownSpread * 0.19);
+        branch.rotation.z = Math.cos(angle) * 1.05;
+        branch.rotation.x = -Math.sin(angle) * 1.05;
+        branch.rotation.y = angle;
+        branch.material = bark;
+        branch.isPickable = false;
+      }
+
+      const crownY = trunkHeight + height * 0.13;
+      const crownParts = [
+        [0, 0, 0, 1.00], [-0.30, 0.10, 0.12, 0.78],
+        [0.31, 0.05, -0.18, 0.82], [0.05, 0.18, 0.32, 0.76],
+        [-0.12, -0.12, -0.32, 0.74], [0.18, -0.08, 0.02, 0.72]
+      ];
+      crownParts.forEach((part, i) => {
+        const crown = BABYLON.MeshBuilder.CreateSphere(name + "-giant-crown-" + i, {
+          diameter: crownSpread * part[3], segments: 9
+        }, scene);
+        crown.position.set(p.x + part[0] * crownSpread * 0.52,
+          crownY + part[1] * crownSpread * 0.20, p.z + part[2] * crownSpread * 0.52);
+        crown.scaling.set(1.0, 0.54, 0.92);
+        crown.material = i % 3 === 0 ? leafDark : i % 3 === 1 ? leafMid : leafLight;
+        crown.isPickable = false;
+      });
+
+      // Hanya batang utama menjadi collider; laluan portal diberi keutamaan.
+      buildingColliders.push({ x: p.x, z: p.z, halfWidth: 1.25, halfDepth: 1.25 });
+    }
+    ancientCanopyTree("forest-ancient-canopy-west", -51, 22, 15.5, 13.5, 1);
+    ancientCanopyTree("forest-ancient-canopy-east", 48, 62, 17.0, 15.5, 2);
+
     // Tiada pokok kelapa: fokus pada pokok hutan tropika berkanopi lebar.
 
     [
