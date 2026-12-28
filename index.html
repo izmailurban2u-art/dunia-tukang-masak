@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#171717">
   <title>Dunia Tukang Masak — Prototype 01</title>
-  <link rel="stylesheet" href="styles.css?build=ui-v4">
+  <link rel="stylesheet" href="styles.css?build=ui-v5">
   <style>
     html,body,#game-shell{position:fixed;inset:0;width:100%;height:100%;margin:0;overflow:hidden;background:#171717}
     #game-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:0;touch-action:none}
@@ -104,7 +104,7 @@
         function loadLocalModule(path, onload, label) {
           var script = document.createElement("script");
           var url = new URL(path, document.baseURI);
-          url.searchParams.set("build", "ui-v4");
+          url.searchParams.set("build", "ui-v5");
           script.src = url.href;
           script.onload = onload;
           script.onerror = function () {
@@ -134,47 +134,49 @@
   <script>
     (function () {
       var button = document.getElementById("screen-button");
-      var status = document.getElementById("status");
-      function updateOrientationState() {
+      var shell = document.getElementById("game-shell");
+      function updateButton() {
+        var fullscreen = !!document.fullscreenElement;
         var landscape = screen.orientation && screen.orientation.type
           ? screen.orientation.type.indexOf("landscape") === 0
           : window.innerWidth > window.innerHeight;
-        button.textContent = landscape ? "LANDSCAPE AKTIF" : "SKRIN PENUH / LANDSCAPE";
+        if (!fullscreen) button.textContent = "SKRIN PENUH";
+        else button.textContent = landscape ? "KELUAR SKRIN PENUH" : "SKRIN PENUH · PUSING TELEFON";
       }
       button.addEventListener("click", async function () {
-        var fullscreenReady = !!document.fullscreenElement;
-        try {
-          if (!fullscreenReady && document.documentElement.requestFullscreen) {
-            await document.documentElement.requestFullscreen();
-            fullscreenReady = !!document.fullscreenElement;
-          }
-        } catch (error) {
-          fullscreenReady = false;
+        if (document.fullscreenElement) {
+          try { await document.exitFullscreen(); }
+          catch (error) { button.textContent = "TAK DAPAT KELUAR"; }
+          return;
         }
-        var orientationReady = false;
+        var target = shell || document.documentElement;
+        var request = target.requestFullscreen || target.webkitRequestFullscreen;
+        if (!request) {
+          button.textContent = "BUKA DI CHROME";
+          return;
+        }
+        try {
+          var result = request.call(target);
+          if (result && typeof result.then === "function") await result;
+        } catch (error) {
+          button.textContent = "FULLSCREEN GAGAL";
+          return;
+        }
         try {
           if (screen.orientation && screen.orientation.lock) {
             await screen.orientation.lock("landscape");
-            orientationReady = screen.orientation.type.indexOf("landscape") === 0;
           }
         } catch (error) {
-          orientationReady = false;
+          // Fullscreen masih boleh digunakan; pengguna boleh pusing telefon sendiri.
         }
-        updateOrientationState();
-        if (orientationReady) {
-          if (status) status.textContent = "Skrin penuh dan landscape aktif.";
-        } else {
-          if (status) status.textContent = fullscreenReady
-            ? "Skrin penuh aktif. Jika telefon masih tegak, pusingkan telefon melintang."
-            : "Mod skrin penuh tidak disokong di sini. Buka melalui Chrome dan cuba semula.";
-        }
+        updateButton();
       });
-      document.addEventListener("fullscreenchange", updateOrientationState);
+      document.addEventListener("fullscreenchange", updateButton);
       if (screen.orientation && screen.orientation.addEventListener) {
-        screen.orientation.addEventListener("change", updateOrientationState);
+        screen.orientation.addEventListener("change", updateButton);
       }
-      window.addEventListener("resize", updateOrientationState);
-      updateOrientationState();
+      window.addEventListener("resize", updateButton);
+      updateButton();
     })();
   </script>
   <button id="enter-map" type="button" aria-hidden="true">ENTER</button>
