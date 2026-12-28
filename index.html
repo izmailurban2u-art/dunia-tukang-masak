@@ -134,11 +134,47 @@
   <script>
     (function () {
       var button = document.getElementById("screen-button");
+      var status = document.getElementById("status");
+      function updateOrientationState() {
+        var landscape = screen.orientation && screen.orientation.type
+          ? screen.orientation.type.indexOf("landscape") === 0
+          : window.innerWidth > window.innerHeight;
+        button.textContent = landscape ? "LANDSCAPE AKTIF" : "SKRIN PENUH / LANDSCAPE";
+      }
       button.addEventListener("click", async function () {
-        try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); } catch (e) {}
-        try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape"); } catch (e) {}
-        button.textContent = "SKRIN PENUH AKTIF";
+        var fullscreenReady = !!document.fullscreenElement;
+        try {
+          if (!fullscreenReady && document.documentElement.requestFullscreen) {
+            await document.documentElement.requestFullscreen();
+            fullscreenReady = !!document.fullscreenElement;
+          }
+        } catch (error) {
+          fullscreenReady = false;
+        }
+        var orientationReady = false;
+        try {
+          if (screen.orientation && screen.orientation.lock) {
+            await screen.orientation.lock("landscape");
+            orientationReady = screen.orientation.type.indexOf("landscape") === 0;
+          }
+        } catch (error) {
+          orientationReady = false;
+        }
+        updateOrientationState();
+        if (orientationReady) {
+          if (status) status.textContent = "Skrin penuh dan landscape aktif.";
+        } else {
+          if (status) status.textContent = fullscreenReady
+            ? "Skrin penuh aktif. Jika telefon masih tegak, pusingkan telefon melintang."
+            : "Mod skrin penuh tidak disokong di sini. Buka melalui Chrome dan cuba semula.";
+        }
       });
+      document.addEventListener("fullscreenchange", updateOrientationState);
+      if (screen.orientation && screen.orientation.addEventListener) {
+        screen.orientation.addEventListener("change", updateOrientationState);
+      }
+      window.addEventListener("resize", updateOrientationState);
+      updateOrientationState();
     })();
   </script>
   <button id="enter-map" type="button" aria-hidden="true">ENTER</button>
