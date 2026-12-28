@@ -1302,7 +1302,7 @@
   }
 
   applyActiveMap();
-  const walkSpeed = 2.6; // unit sesaat; pergerakan konsisten pada telefon dan PC.
+  const walkSpeed = 3.0; // unit sesaat; sedikit lebih pantas untuk telefon dan PC.
   engine.runRenderLoop(() => {
     const deltaSeconds = Math.min(engine.getDeltaTime() / 1000, 0.05);
     const step = walkSpeed * deltaSeconds;
