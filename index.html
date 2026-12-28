@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#171717">
   <title>Dunia Tukang Masak — Prototype 01</title>
-  <link rel="stylesheet" href="styles.css?build=ui-v3">
+  <link rel="stylesheet" href="styles.css?build=ui-v4">
   <style>
     html,body,#game-shell{position:fixed;inset:0;width:100%;height:100%;margin:0;overflow:hidden;background:#171717}
     #game-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:0;touch-action:none}
@@ -104,7 +104,7 @@
         function loadLocalModule(path, onload, label) {
           var script = document.createElement("script");
           var url = new URL(path, document.baseURI);
-          url.searchParams.set("build", "ui-v3");
+          url.searchParams.set("build", "ui-v4");
           script.src = url.href;
           script.onload = onload;
           script.onerror = function () {
