@@ -1123,7 +1123,32 @@
     collisionGridLength = buildingColliders.length;
   }
 
+  // Laluan Hutan diberi koridor bebas collider supaya batang pokok tidak boleh
+  // mengunci pemain walaupun taburan pokok atau indeks collision berubah.
+  const forestTrailWorldPoints = [
+    [-225, 0], [-225, -45], [-232, -70], [-222, -95], [-240, -122],
+    [-234, -148], [-252, -172], [-244, -198], [-260, -222], [-255, -245], [-265, -265]
+  ];
+  function distanceToForestTrail(x, z) {
+    let nearest = Infinity;
+    for (let i = 0; i < forestTrailWorldPoints.length - 1; i++) {
+      const a = forestTrailWorldPoints[i], b = forestTrailWorldPoints[i + 1];
+      const dx = b[0] - a[0], dz = b[1] - a[1];
+      const lengthSq = dx * dx + dz * dz || 1;
+      const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / lengthSq));
+      nearest = Math.min(nearest, Math.hypot(x - (a[0] + t * dx), z - (a[1] + t * dz)));
+    }
+    return nearest;
+  }
+  function isForestPortalCorridor(x, z) {
+    const insideForest = x >= -275 && x <= -145 && z >= -275 && z <= -45;
+    if (!insideForest) return false;
+    return distanceToForestTrail(x, z) <= 6.5 ||
+      Math.hypot(x + 265, z + 265) <= 10.5;
+  }
+
   function collidesWithBuilding(x, z) {
+    if (isForestPortalCorridor(x, z)) return false;
     if (!collisionGrid || collisionGridLength !== buildingColliders.length) buildCollisionGrid();
     const gx = Math.floor(x / COLLISION_CELL_SIZE);
     const gz = Math.floor(z / COLLISION_CELL_SIZE);
