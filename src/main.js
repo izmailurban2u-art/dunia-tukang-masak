@@ -92,18 +92,95 @@
     elite: [[21,-5],[25,-10],[30,-14],[34,-20],[37,-27],[40,-34],[43,-40],[46,-45]]
   };
 
-  const player = BABYLON.MeshBuilder.CreateBox("player", { width: 0.8, height: 1.8, depth: 0.6 }, scene);
+  // Avatar manusia bergaya 3D: torso, kepala berwajah, tangan, kaki dan kasut.
+  const player = BABYLON.MeshBuilder.CreateBox("player", {
+    width: 0.56, height: 0.78, depth: 0.34
+  }, scene);
   player.position.y = 0.9;
-  const playerMat = new BABYLON.StandardMaterial("playerMat", scene);
-  playerMat.diffuseColor = new BABYLON.Color3(0.85, 0.16, 0.12);
-  player.material = playerMat;
+  const makeAvatarMat = (name, color) => {
+    const mat = new BABYLON.StandardMaterial(name, scene);
+    mat.diffuseColor = color;
+    return mat;
+  };
+  const shirtMat = makeAvatarMat("avatar-shirt", new BABYLON.Color3(0.78, 0.12, 0.09));
+  const skinMat = makeAvatarMat("avatar-skin", new BABYLON.Color3(0.72, 0.48, 0.32));
+  const pantsMat = makeAvatarMat("avatar-pants", new BABYLON.Color3(0.10, 0.16, 0.24));
+  const shoeMat = makeAvatarMat("avatar-shoes", new BABYLON.Color3(0.08, 0.07, 0.06));
+  const hairMat = makeAvatarMat("avatar-hair", new BABYLON.Color3(0.10, 0.065, 0.04));
+  const eyeMat = makeAvatarMat("avatar-eyes", new BABYLON.Color3(0.035, 0.025, 0.02));
+  const whiteMat = makeAvatarMat("avatar-eye-white", new BABYLON.Color3(0.94, 0.91, 0.82));
+  player.material = shirtMat;
+  player.metadata = { isPlayerAvatar: true };
 
-  const head = BABYLON.MeshBuilder.CreateSphere("head", { diameter: 0.55 }, scene);
+  const head = BABYLON.MeshBuilder.CreateSphere("head", { diameter: 0.46, segments: 16 }, scene);
   head.parent = player;
-  head.position.y = 0.95;
-  const headMat = new BABYLON.StandardMaterial("headMat", scene);
-  headMat.diffuseColor = new BABYLON.Color3(0.88, 0.68, 0.5);
-  head.material = headMat;
+  head.position.y = 0.78;
+  head.material = skinMat;
+  head.metadata = { isPlayerAvatar: true };
+
+  const hair = BABYLON.MeshBuilder.CreateSphere("avatar-hair", { diameter: 0.48, segments: 12 }, scene);
+  hair.parent = player;
+  hair.position.set(0, 0.94, -0.015);
+  hair.scaling.set(1, 0.48, 1);
+  hair.material = hairMat;
+  hair.metadata = { isPlayerAvatar: true };
+
+  const neck = BABYLON.MeshBuilder.CreateCylinder("avatar-neck", {
+    height: 0.16, diameter: 0.18, tessellation: 10
+  }, scene);
+  neck.parent = player;
+  neck.position.y = 0.43;
+  neck.material = skinMat;
+  neck.metadata = { isPlayerAvatar: true };
+
+  for (const side of [-1, 1]) {
+    const eye = BABYLON.MeshBuilder.CreateSphere("avatar-eye-white-" + side, { diameter: 0.075, segments: 8 }, scene);
+    eye.parent = player;
+    eye.position.set(side * 0.095, 0.81, 0.205);
+    eye.material = whiteMat;
+    eye.metadata = { isPlayerAvatar: true };
+
+    const pupil = BABYLON.MeshBuilder.CreateSphere("avatar-pupil-" + side, { diameter: 0.038, segments: 8 }, scene);
+    pupil.parent = player;
+    pupil.position.set(side * 0.095, 0.805, 0.239);
+    pupil.material = eyeMat;
+    pupil.metadata = { isPlayerAvatar: true };
+
+    const ear = BABYLON.MeshBuilder.CreateSphere("avatar-ear-" + side, { diameter: 0.13, segments: 8 }, scene);
+    ear.parent = player;
+    ear.position.set(side * 0.235, 0.77, 0);
+    ear.scaling.set(0.55, 0.85, 0.65);
+    ear.material = skinMat;
+    ear.metadata = { isPlayerAvatar: true };
+  }
+
+  const avatarLimbs = { arms: [], legs: [] };
+  function makeAvatarLimb(name, side, pivotY, material, length, radius, collection, xOffset) {
+    const pivot = new BABYLON.TransformNode(name + "-pivot", scene);
+    pivot.parent = player;
+    pivot.position.set(side * xOffset, pivotY, 0);
+    const limb = BABYLON.MeshBuilder.CreateCapsule(name, { height: length, radius, tessellation: 8 }, scene);
+    limb.parent = pivot;
+    limb.position.y = -length * 0.43;
+    limb.material = material;
+    limb.metadata = { isPlayerAvatar: true };
+    const joint = BABYLON.MeshBuilder.CreateSphere(name + "-joint", { diameter: radius * 2.05, segments: 8 }, scene);
+    joint.parent = pivot;
+    joint.position.y = -0.015;
+    joint.material = material;
+    joint.metadata = { isPlayerAvatar: true };
+    collection.push(pivot);
+    return pivot;
+  }
+  for (const side of [-1, 1]) {
+    makeAvatarLimb("avatar-arm-" + side, side, 0.25, skinMat, 0.66, 0.105, avatarLimbs.arms, 0.36);
+    const legPivot = makeAvatarLimb("avatar-leg-" + side, side, -0.34, pantsMat, 0.72, 0.14, avatarLimbs.legs, 0.17);
+    const shoe = BABYLON.MeshBuilder.CreateBox("avatar-shoe-" + side, { width: 0.25, height: 0.13, depth: 0.39 }, scene);
+    shoe.parent = legPivot;
+    shoe.position.set(0, -0.66, 0.075);
+    shoe.material = shoeMat;
+    shoe.metadata = { isPlayerAvatar: true };
+  }
 
   const buildingColliders = [];
   const buildingActions = [];
@@ -461,7 +538,7 @@
   function applyActiveMap() {
     const center=zones[currentZoneKey], group=center.group;
     scene.meshes.forEach(mesh=>{
-      if(mesh===player||mesh===head||mesh.name.startsWith("interior-")){mesh.isVisible=true;return;}
+      if(mesh===player||(mesh.metadata&&mesh.metadata.isPlayerAvatar)||mesh.name.startsWith("interior-")){mesh.isVisible=true;return;}
       if(mesh.name==="world-ground"){mesh.isVisible=true;return;}
       if (mesh.metadata && mesh.metadata.isMapLabel) {
         mesh.isVisible = false;
@@ -1333,7 +1410,9 @@
   }
 
   applyActiveMap();
-  const walkSpeed = 3.0; // unit sesaat; sedikit lebih pantas untuk telefon dan PC.
+  const walkSpeed = 5.0; // larian anak yang pantas tetapi masih terkawal.
+  let avatarWalkTime = 0;
+  const avatarBaseY = 0.9;
   engine.runRenderLoop(() => {
     const deltaSeconds = Math.min(engine.getDeltaTime() / 1000, 0.05);
     const step = walkSpeed * deltaSeconds;
@@ -1364,7 +1443,8 @@
       movePath = [];
       moveTarget = null;
     }
-    if (x || z) {
+    const isMoving = !!(x || z);
+    if (isMoving) {
       const length = Math.hypot(x, z);
       x /= Math.max(1, length);
       z /= Math.max(1, length);
@@ -1375,6 +1455,19 @@
       if (currentInterior || (isWalkableArea(player.position.x, nextZ, zones[currentZoneKey].group) &&
           !collidesWithBuilding(player.position.x, nextZ))) player.position.z = nextZ;
       player.rotation.y = Math.atan2(x, z);
+    }
+    if (isMoving) {
+      avatarWalkTime += deltaSeconds * 11.5;
+      const swing = Math.sin(avatarWalkTime) * 0.62;
+      avatarLimbs.legs[0].rotation.x = swing;
+      avatarLimbs.legs[1].rotation.x = -swing;
+      avatarLimbs.arms[0].rotation.x = -swing * 0.82;
+      avatarLimbs.arms[1].rotation.x = swing * 0.82;
+      player.position.y = avatarBaseY + Math.abs(Math.sin(avatarWalkTime * 2)) * 0.045;
+    } else {
+      avatarLimbs.legs.forEach(pivot => pivot.rotation.x *= 0.72);
+      avatarLimbs.arms.forEach(pivot => pivot.rotation.x *= 0.72);
+      player.position.y += (avatarBaseY - player.position.y) * Math.min(1, deltaSeconds * 12);
     }
     const movementZone = zones[currentZoneKey];
     if (movementZone.group === "utama") {
