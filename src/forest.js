@@ -24,6 +24,11 @@
     const fernMat = material("forest-fern", [0.18, 0.39, 0.13]);
     const bushMat = material("forest-bush", [0.12, 0.31, 0.12]);
     const stoneMat = material("forest-stone", [0.34, 0.37, 0.32]);
+    const riverStoneMats = [
+      material("forest-river-stone-dark", [0.25, 0.29, 0.28]),
+      material("forest-river-stone-grey", [0.42, 0.45, 0.43]),
+      material("forest-river-stone-light", [0.53, 0.54, 0.49])
+    ];
     const pathMat = material("forest-earth-path", [0.48, 0.36, 0.23]);
     const pathEdgeMat = material("forest-path-edge", [0.30, 0.27, 0.19]);
     const woodMat = material("forest-fallen-wood", [0.34, 0.22, 0.12]);
@@ -183,6 +188,36 @@
       stone.rotation.y = (x + z) * 0.17;
       stone.material = stoneMat;
       stone.isPickable = false;
+    }
+
+    // Longgokan batu sungai besar di pinggir kawasan portal; ruang tengah dan laluan masuk dikekalkan lapang.
+    function riverBoulderPile(name, x, z, count, spread, size, variant) {
+      const p = at(x, z);
+      for (let i = 0; i < count; i++) {
+        const angle = (i / count) * Math.PI * 2 + variant * 0.37;
+        const ring = i % 2 === 0 ? spread * 0.58 : spread;
+        const scale = size * (0.78 + forestNoise(x + i * 13, z - i * 17) * 0.48);
+        const boulder = BABYLON.MeshBuilder.CreateSphere(name + "-" + i, {
+          diameter: 2.15 * scale, segments: 7
+        }, scene);
+        boulder.position.set(
+          p.x + Math.cos(angle) * ring,
+          0.48 * scale,
+          p.z + Math.sin(angle) * ring
+        );
+        boulder.scaling.set(
+          1.18 + (i % 3) * 0.12,
+          0.76 + (i % 2) * 0.10,
+          0.94 + (i % 4) * 0.035
+        );
+        boulder.rotation.set(
+          0.08 * Math.sin(angle * 2),
+          angle * 0.7,
+          0.06 * Math.cos(angle * 3)
+        );
+        boulder.material = riverStoneMats[(i + variant) % riverStoneMats.length];
+        boulder.isPickable = false;
+      }
     }
 
     function fallenLog(name, x, z, length = 3.2, angle = 0) {
@@ -376,6 +411,12 @@
     [[-18, -14], [-15, 14], [17, 13], [19, -2], [2, 18], [-5, -19]].forEach((p, i) =>
       rock("forest-rock-" + i, p[0], p[1], 0.75 + (i % 3) * 0.18)
     );
+
+    // Batu-batu besar membingkai portal dari sisi kiri, kanan dan belakang.
+    // Tiada collider diletakkan pada batu supaya ruang interaksi portal kekal bebas.
+    riverBoulderPile("portal-river-boulders-west", -71, -105, 5, 2.15, 1.28, 1);
+    riverBoulderPile("portal-river-boulders-east", -39, -109, 5, 2.05, 1.18, 2);
+    riverBoulderPile("portal-river-boulders-back", -55, -126, 4, 1.85, 1.12, 3);
 
     fallenLog("forest-fallen-log-1", 35, -30, 3.4, 0.25);
     fallenLog("forest-fallen-log-2", -42, 56, 2.6, -0.45);
