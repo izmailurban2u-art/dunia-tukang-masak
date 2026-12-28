@@ -528,9 +528,11 @@
   const mapGridMeshes = [];
   function refreshMapGrid() {
     const group = zones[currentZoneKey].group;
-    mapGridMeshes.forEach(mesh => {
-      const visible = !!debugGridVisible &&
-        !!mesh.metadata && mesh.metadata.gridGroup === group;
+    // Semua lapisan grid (grid sementara dan grid tetap) dikawal oleh ikon mata.
+    scene.meshes.forEach(mesh => {
+      const metadata = mesh.metadata;
+      if (!metadata || (!metadata.isMapGrid && !metadata.isPermanentMapGrid)) return;
+      const visible = !!debugGridVisible && metadata.gridGroup === group;
       mesh.isVisible = visible;
       mesh.visibility = visible ? 1 : 0;
     });
@@ -545,7 +547,7 @@
         return;
       }
       if (mesh.metadata && mesh.metadata.isPermanentMapGrid) {
-        const visible = mesh.metadata.gridGroup === group;
+        const visible = !!debugGridVisible && mesh.metadata.gridGroup === group;
         mesh.isVisible = visible;
         mesh.visibility = visible ? 1 : 0;
         return;
@@ -974,7 +976,7 @@
   viewButton.setAttribute("aria-label", "Papar grid koordinat");
   viewButton.title = "Papar grid koordinat";
   Object.assign(viewButton.style, {
-    position: "fixed", top: "58px", right: "14px", zIndex: "40",
+    position: "fixed", top: "14px", right: "14px", zIndex: "40",
     border: "2px solid #fff", borderRadius: "50%", width: "48px", height: "48px",
     background: "#172554", color: "#fff", fontSize: "22px", fontWeight: "900"
   });
@@ -982,7 +984,7 @@
   viewButton.addEventListener("click", () => {
     debugGridVisible = !debugGridVisible;
     refreshMapGrid();
-    viewButton.textContent = debugGridVisible ? "✕" : "👁️";
+    viewButton.textContent = debugGridVisible ? "🙈" : "👁️";
     viewButton.setAttribute("aria-label", debugGridVisible ? "Sembunyikan grid koordinat" : "Papar grid koordinat");
     viewButton.title = debugGridVisible ? "Sembunyikan grid koordinat" : "Papar grid koordinat";
   });
