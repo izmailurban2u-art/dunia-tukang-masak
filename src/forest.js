@@ -67,36 +67,48 @@
     trail.material = pathMat;
     trail.isPickable = false;
 
-    // Pokok teduhan tropika: batang bertekstur warna dan beberapa lapisan kanopi.
+    // Geometri pokok dikongsi melalui thin instances: 2,000 pokok tanpa 10,000 mesh berasingan.
+    const treeTemplates = [];
+    function makeTreeTemplate(name, geometry, mat) {
+      const mesh = geometry();
+      mesh.name = name;
+      mesh.material = mat;
+      mesh.isPickable = false;
+      mesh.isVisible = false;
+      treeTemplates.push(mesh);
+      return mesh;
+    }
+    const trunkTemplates = [
+      makeTreeTemplate("forest-trunk-template-dark", () => BABYLON.MeshBuilder.CreateCylinder("forest-trunk-geo-dark", {
+        height: 1, diameterTop: 0.30, diameterBottom: 0.62, tessellation: 7
+      }, scene), bark),
+      makeTreeTemplate("forest-trunk-template-light", () => BABYLON.MeshBuilder.CreateCylinder("forest-trunk-geo-light", {
+        height: 1, diameterTop: 0.30, diameterBottom: 0.62, tessellation: 7
+      }, scene), barkLight)
+    ];
+    const crownTemplates = [
+      makeTreeTemplate("forest-crown-template-dark", () => BABYLON.MeshBuilder.CreateSphere("forest-crown-geo-dark", { diameter: 2.25, segments: 6 }, scene), leafDark),
+      makeTreeTemplate("forest-crown-template-mid", () => BABYLON.MeshBuilder.CreateSphere("forest-crown-geo-mid", { diameter: 1.62, segments: 6 }, scene), leafMid),
+      makeTreeTemplate("forest-crown-template-light", () => BABYLON.MeshBuilder.CreateSphere("forest-crown-geo-light", { diameter: 1.755, segments: 6 }, scene), leafLight),
+      makeTreeTemplate("forest-crown-template-upper", () => BABYLON.MeshBuilder.CreateSphere("forest-crown-geo-upper", { diameter: 1.62, segments: 6 }, scene), leafMid)
+    ];
     function broadleaf(name, x, z, scale = 1, variant = 0) {
       const p = at(x, z);
       const height = (4.8 + (variant % 3) * 0.65) * scale;
-      const trunk = BABYLON.MeshBuilder.CreateCylinder(name + "-trunk", {
-        height, diameterTop: 0.30 * scale, diameterBottom: 0.62 * scale, tessellation: 7
-      }, scene);
+      const trunk = trunkTemplates[variant % 2].createInstance(name + "-trunk");
       trunk.position.set(p.x, height / 2, p.z);
-      trunk.material = variant % 2 ? barkLight : bark;
-      trunk.isPickable = false;
-      buildingColliders.push({
-        x: p.x, z: p.z, halfWidth: 0.48 * scale, halfDepth: 0.48 * scale
-      });
+      trunk.scaling.set(scale, height, scale);
+      buildingColliders.push({ x: p.x, z: p.z, halfWidth: 0.48 * scale, halfDepth: 0.48 * scale });
 
       const crownY = height * 0.79;
-      const crownScale = 2.25 * scale;
-      const crowns = [
-        { x: 0, y: 0, z: 0, s: 1, mat: leafDark },
-        { x: -0.85, y: -0.18, z: 0.12, s: 0.72, mat: leafMid },
-        { x: 0.78, y: -0.12, z: -0.18, s: 0.78, mat: leafLight },
-        { x: 0.12, y: 0.48, z: 0.28, s: 0.72, mat: leafMid }
+      const offsets = [
+        [0, 0, 0, 1], [-0.85, -0.18, 0.12, 0.72],
+        [0.78, -0.12, -0.18, 0.78], [0.12, 0.48, 0.28, 0.72]
       ];
-      crowns.forEach((c, i) => {
-        const crown = BABYLON.MeshBuilder.CreateSphere(name + "-crown-" + i, {
-          diameter: crownScale * c.s, segments: 6
-        }, scene);
-        crown.position.set(p.x + c.x * scale, crownY + c.y * scale, p.z + c.z * scale);
-        crown.scaling.y = 0.72;
-        crown.material = c.mat;
-        crown.isPickable = false;
+      offsets.forEach((c, i) => {
+        const crown = crownTemplates[i].createInstance(name + "-crown-" + i);
+        crown.position.set(p.x + c[0] * scale, crownY + c[1] * scale, p.z + c[2] * scale);
+        crown.scaling.set(scale, scale * 0.72, scale);
       });
     }
 
@@ -203,23 +215,7 @@
       }
     }
 
-    // Taburan pokok menutup kawasan A1–M23, dengan ruang laluan dikekalkan.
-    [
-      [-59, -96, 1.05], [-38, -112, 1.02], [-12, -108, 1.12], [18, -110, 0.98], [55, -104, 1.08],
-      [-61, -72, 0.96], [-20, -78, 1.08], [12, -82, 0.94], [54, -72, 1.06],
-      [-57, -42, 1.08], [-15, -50, 0.98], [18, -48, 1.12], [57, -38, 1.02],
-      [-60, -5, 0.96], [-17, 2, 1.04], [15, 8, 0.96], [55, 4, 1.08],
-      [-56, 34, 1.08], [-12, 42, 1.02], [22, 38, 1.10], [57, 48, 0.98],
-      [-57, 76, 1.02], [-28, 100, 1.08], [18, 91, 0.96], [54, 91, 1.10],
-      [-48, 113, 0.98], [42, 115, 1.04]
-    ].forEach((v, i) => {
-      if (!nearForestTrail(v[0], v[1], 8.5) && Math.hypot(v[0] + 55, v[1] + 105) > 15) {
-        broadleaf("forest-tree-" + i, v[0], v[1], v[2], i);
-      }
-    });
-
-    // Kanopi tambahan: grid rawak tetap supaya hutan benar-benar padat,
-    // tetapi lorong denai dan ruang portal dibiarkan lapang.
+    // Taburan pokok matang: tepat 2,000 batang, termasuk pokok statik di atas.
     function forestNoise(x, z) {
       const n = Math.sin(x * 127.1 + z * 311.7 + 41.7) * 43758.5453;
       return n - Math.floor(n);
@@ -238,20 +234,39 @@
       return false;
     }
 
-    let denseTreeCount = 0;
-    for (let z = -112; z <= 112 && denseTreeCount < 173; z += 7.5) {
-      for (let x = -62; x <= 62 && denseTreeCount < 173; x += 7.5) {
-        const jx = (forestNoise(x, z) - 0.5) * 4.2;
-        const jz = (forestNoise(x + 19, z - 13) - 0.5) * 4.2;
-        const tx = x + jx, tz = z + jz;
-        const chance = forestNoise(x + 73, z + 29);
-        const inPortalClearing = Math.hypot(tx + 55, tz + 105) < 15;
-        if (chance < 0.28 || inPortalClearing || nearForestTrail(tx, tz, 9.5)) continue;
-        const scale = 0.78 + forestNoise(x - 31, z + 57) * 0.48;
-        broadleaf("forest-dense-tree-" + denseTreeCount, tx, tz, scale, denseTreeCount + 3);
-        denseTreeCount++;
+    let treeCount = 0;
+    [
+      [-59, -96, 1.05], [-38, -112, 1.02], [-12, -108, 1.12], [18, -110, 0.98], [55, -104, 1.08],
+      [-61, -72, 0.96], [-20, -78, 1.08], [12, -82, 0.94], [54, -72, 1.06],
+      [-57, -42, 1.08], [-15, -50, 0.98], [18, -48, 1.12], [57, -38, 1.02],
+      [-60, -5, 0.96], [-17, 2, 1.04], [15, 8, 0.96], [55, 4, 1.08],
+      [-56, 34, 1.08], [-12, 42, 1.02], [22, 38, 1.10], [57, 48, 0.98],
+      [-57, 76, 1.02], [-28, 100, 1.08], [18, 91, 0.96], [54, 91, 1.10],
+      [-48, 113, 0.98], [42, 115, 1.04]
+    ].forEach((v, i) => {
+      if (!nearForestTrail(v[0], v[1], 9.5) && Math.hypot(v[0] + 55, v[1] + 105) > 17) {
+        broadleaf("forest-tree-" + i, v[0], v[1], v[2], i);
+        treeCount++;
+      }
+    });
+
+    // Grid rapat deterministik; berhenti hanya apabila 2,000 pokok benar-benar dibina.
+    for (let row = 0; row < 200 && treeCount < 2000; row++) {
+      const z = -112 + row * 1.15;
+      if (z > 112) break;
+      for (let col = 0; col < 200 && treeCount < 2000; col++) {
+        const x = -62 + col * 0.72;
+        if (x > 62) break;
+        const tx = x + (forestNoise(x, z) - 0.5) * 1.0;
+        const tz = z + (forestNoise(x + 19, z - 13) - 0.5) * 1.0;
+        if (Math.hypot(tx + 55, tz + 105) < 17 || nearForestTrail(tx, tz, 9.5)) continue;
+        // Selang-seli saiz dan spesies kanopi untuk rupa hutan semula jadi.
+        const scale = 0.72 + forestNoise(x - 31, z + 57) * 0.58;
+        broadleaf("forest-dense-tree-" + treeCount, tx, tz, scale, treeCount + 3);
+        treeCount++;
       }
     }
+    if (treeCount !== 2000) throw new Error("Hutan gagal membina 2,000 pokok: " + treeCount);
 
     // Tiada pokok kelapa: fokus pada pokok hutan tropika berkanopi lebar.
 
@@ -323,6 +338,6 @@
     signFace.material = signMat;
     signPost.isPickable = signBoard.isPickable = signFace.isPickable = false;
 
-    return { trees: 27 + denseTreeCount, targetLargeTrees: 200, undergrowth: undergrowthCount, ferns: fernCount, clearTrailWidth: 19, portalManagedExternally: true };
+    return { trees: treeCount, targetLargeTrees: 2000, undergrowth: undergrowthCount, ferns: fernCount, clearTrailWidth: 19, portalManagedExternally: true, treeRendering: "shared instances" };
   };
 })();
