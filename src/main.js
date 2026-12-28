@@ -1406,7 +1406,7 @@
     interactButton.textContent = nearbyNpc ? "BORAK: " + nearbyNpc.name.toUpperCase() :
       nearbyAction && nearbyAction.type === "food" ? "PILIH GERAI" : "MASUK / INTERAKSI";
     const availablePortals = currentInterior ? [] : (portals[(zones[currentZoneKey].group === "utama" ? currentAreaKey() : currentZoneKey).toUpperCase()] || []);
-    const activeZone = zones[currentZoneKey];
+    const activeZone = zones[currentAreaKey()];
     nearbyPortal = availablePortals.find(portal =>
       Math.hypot(
         player.position.x - (activeZone.x + portal.x),
