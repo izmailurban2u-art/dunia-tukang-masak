@@ -35,8 +35,9 @@
     "camera", -Math.PI / 4, 1.02, 42,
     new BABYLON.Vector3(0, 1, 0), scene
   );
-  camera.lowerRadiusLimit = 22;
-  camera.upperRadiusLimit = 105;
+  // Julat zum luas supaya keseluruhan peta 550m boleh dilihat dengan cubitan.
+  camera.lowerRadiusLimit = 18;
+  camera.upperRadiusLimit = 700;
   camera.radius = 58;
   camera.lowerBetaLimit = 1.02;
   camera.upperBetaLimit = 1.02;
@@ -80,105 +81,106 @@
     mat.diffuseColor = zoneColors[i] || zoneColors[0];
     land.material = mat;
   });
-  function makeRoad(name, x, z, width, depth, color, y = 0.06) {
-    const road = BABYLON.MeshBuilder.CreateGround(name, { width, height: depth }, scene);
-    road.position.set(x, y, z);
-    const mat = new BABYLON.StandardMaterial(name + "-mat", scene);
-    mat.diffuseColor = color;
-    road.material = mat;
-  }
-  const asphalt = new BABYLON.Color3(0.20, 0.21, 0.22);
-  const pavement = new BABYLON.Color3(0.66, 0.65, 0.59);
-  const alleyRoad = new BABYLON.Color3(0.28, 0.29, 0.29);
-  // Jalan utama bersilang, cukup lebar untuk kenderaan NPC.
-  makeRoad("kota-main-road-east-west", 0, 0, 50, 10, asphalt, 0.065);
-  makeRoad("kota-main-road-north-south", 0, 0, 10, 50, asphalt, 0.067);
-  // Kaki lima di kedua-dua sisi jalan utama.
-  makeRoad("kaki-lima-utara", 0, -6.5, 50, 3, pavement, 0.075);
-  makeRoad("kaki-lima-selatan", 0, 6.5, 50, 3, pavement, 0.076);
-  makeRoad("kaki-lima-timur", 6.5, 0, 3, 50, pavement, 0.077);
-  makeRoad("kaki-lima-barat", -6.5, 0, 3, 50, pavement, 0.078);
-  // Lorong sisi dan lorong servis antara blok kedai.
-  [-15, 15].forEach((z, i) => makeRoad("lorong-kedai-" + i, 0, z, 50, 4, alleyRoad, 0.068));
-  [-15, 15].forEach((x, i) => makeRoad("lorong-sisi-" + i, x, 0, 4, 50, alleyRoad, 0.069));
-
-  // Laluan antara kawasan utama: berselekoh dan tidak semuanya melalui garis tengah.
-  const zonePath = new BABYLON.Color3(0.42, 0.39, 0.31);
+  // Rangka jalan terperinci dibina oleh modul berasingan sebelum NPC/kenderaan.
+  if (!window.DTM_BUILD_ROADS) throw new Error("Modul jalan belum dimuatkan.");
+  window.DTM_BUILD_ROADS({ BABYLON, scene, zones });
   const mainConnectorPaths = {
-    kampung: [[0,-22],[-12,-55],[-22,-90],[-18,-130],[-8,-165],[0,-200]],
-    ladang: [[0,22],[12,55],[22,90],[18,130],[8,165],[0,200]],
-    bazar: [[22,0],[55,-12],[90,-22],[130,-18],[165,-8],[200,0]],
-    hutan: [[-22,0],[-55,12],[-90,22],[-130,18],[-165,8],[-200,0]]
+    kampung: [[0,-22],[-12,-55],[-22,-90],[-18,-130],[-8,-165],[0,-200],[0,-225]],
+    ladang: [[0,22],[12,55],[22,90],[18,130],[8,165],[0,200],[0,225]],
+    bazar: [[22,0],[55,-12],[90,-22],[130,-18],[165,-8],[200,0],[225,0]],
+    hutan: [[-22,0],[-55,12],[-90,22],[-130,18],[-165,8],[-200,0],[-225,0]],
+    elite: [[21,-5],[25,-10],[30,-14],[34,-20],[37,-27],[40,-34],[43,-40],[46,-45]]
   };
-  function makeCurvedRoad(name, points, width, color, y = 0.071) {
-    const material = new BABYLON.StandardMaterial(name + "-mat", scene);
-    material.diffuseColor = color;
-    points.forEach((point, index) => {
-      const corner = BABYLON.MeshBuilder.CreateDisc(name + "-corner-" + index, {
-        radius: width / 2, tessellation: 16
-      }, scene);
-      corner.rotation.x = -Math.PI / 2;
-      corner.position.set(point[0], y, point[1]);
-      corner.material = material;
-      corner.isPickable = false;
-    });
-    for (let i = 0; i < points.length - 1; i++) {
-      const a = points[i], b = points[i + 1];
-      const dx = b[0] - a[0], dz = b[1] - a[1];
-      const length = Math.hypot(dx, dz);
-      const segment = BABYLON.MeshBuilder.CreateGround(name + "-segment-" + i, {
-        width: length + width * 0.35, height: width
-      }, scene);
-      segment.position.set((a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2);
-      segment.rotation.y = -Math.atan2(dz, dx);
-      segment.material = material;
-      segment.isPickable = false;
-    }
-  }
-  Object.entries(mainConnectorPaths).forEach(([key, points]) =>
-    makeCurvedRoad("jalan-kota-" + key, points, 5, zonePath, 0.071)
-  );
 
-  // Papan arah fizikal di empat jalan keluar dari pusat Kota.
-  function makeMainRoadSign(name, label, x, z, arrow) {
-    const post = BABYLON.MeshBuilder.CreateCylinder(name + "-post", { diameter: 0.16, height: 2.0, tessellation: 8 }, scene);
-    post.position.set(x, 1.0, z);
-    const postMat = new BABYLON.StandardMaterial(name + "-post-mat", scene);
-    postMat.diffuseColor = new BABYLON.Color3(0.28, 0.20, 0.12);
-    post.material = postMat;
-    const board = BABYLON.MeshBuilder.CreateBox(name + "-board", { width: 4.6, height: 0.82, depth: 0.14 }, scene);
-    board.position.set(x, 2.0, z);
-    const boardMat = new BABYLON.StandardMaterial(name + "-board-mat", scene);
-    boardMat.diffuseColor = new BABYLON.Color3(0.98, 0.82, 0.22);
-    board.material = boardMat;
-    const face = BABYLON.MeshBuilder.CreatePlane(name + "-face", { width: 4.35, height: 0.68 }, scene);
-    face.position.set(x, 2.0, z - 0.09);
-    face.billboardMode = BABYLON.Mesh.BILLBOARDMODE_ALL;
-    const texture = new BABYLON.DynamicTexture(name + "-texture", { width: 512, height: 128 }, scene);
-    texture.drawText(arrow + " " + label, null, 88, "bold 42px Arial", "#202020", "transparent", true);
-    const faceMat = new BABYLON.StandardMaterial(name + "-face-mat", scene);
-    faceMat.diffuseTexture = texture;
-    faceMat.emissiveColor = new BABYLON.Color3(1, 1, 1);
-    faceMat.backFaceCulling = false;
-    face.material = faceMat;
-  }
-  makeMainRoadSign("arah-kampung", "KAMPUNG", -4, -23, "↑");
-  makeMainRoadSign("arah-ladang", "LADANG", 4, 23, "↓");
-  makeMainRoadSign("arah-bazar", "BAZAR MAKAN", 23, -4, "→");
-  makeMainRoadSign("arah-hutan", "HUTAN", -23, 4, "←");
-
-  const player = BABYLON.MeshBuilder.CreateBox("player", { width: 0.8, height: 1.8, depth: 0.6 }, scene);
+  // Avatar manusia bergaya 3D: torso, kepala berwajah, tangan, kaki dan kasut.
+  const player = BABYLON.MeshBuilder.CreateBox("player", {
+    width: 0.56, height: 0.78, depth: 0.34
+  }, scene);
   player.position.y = 0.9;
-  const playerMat = new BABYLON.StandardMaterial("playerMat", scene);
-  playerMat.diffuseColor = new BABYLON.Color3(0.85, 0.16, 0.12);
-  player.material = playerMat;
+  const makeAvatarMat = (name, color) => {
+    const mat = new BABYLON.StandardMaterial(name, scene);
+    mat.diffuseColor = color;
+    return mat;
+  };
+  const shirtMat = makeAvatarMat("avatar-shirt", new BABYLON.Color3(0.78, 0.12, 0.09));
+  const skinMat = makeAvatarMat("avatar-skin", new BABYLON.Color3(0.72, 0.48, 0.32));
+  const pantsMat = makeAvatarMat("avatar-pants", new BABYLON.Color3(0.10, 0.16, 0.24));
+  const shoeMat = makeAvatarMat("avatar-shoes", new BABYLON.Color3(0.08, 0.07, 0.06));
+  const hairMat = makeAvatarMat("avatar-hair", new BABYLON.Color3(0.10, 0.065, 0.04));
+  const eyeMat = makeAvatarMat("avatar-eyes", new BABYLON.Color3(0.035, 0.025, 0.02));
+  const whiteMat = makeAvatarMat("avatar-eye-white", new BABYLON.Color3(0.94, 0.91, 0.82));
+  player.material = shirtMat;
+  player.metadata = { isPlayerAvatar: true };
 
-  const head = BABYLON.MeshBuilder.CreateSphere("head", { diameter: 0.55 }, scene);
+  const head = BABYLON.MeshBuilder.CreateSphere("head", { diameter: 0.46, segments: 16 }, scene);
   head.parent = player;
-  head.position.y = 0.95;
-  const headMat = new BABYLON.StandardMaterial("headMat", scene);
-  headMat.diffuseColor = new BABYLON.Color3(0.88, 0.68, 0.5);
-  head.material = headMat;
+  head.position.y = 0.78;
+  head.material = skinMat;
+  head.metadata = { isPlayerAvatar: true };
+
+  const hair = BABYLON.MeshBuilder.CreateSphere("avatar-hair", { diameter: 0.48, segments: 12 }, scene);
+  hair.parent = player;
+  hair.position.set(0, 0.94, -0.015);
+  hair.scaling.set(1, 0.48, 1);
+  hair.material = hairMat;
+  hair.metadata = { isPlayerAvatar: true };
+
+  const neck = BABYLON.MeshBuilder.CreateCylinder("avatar-neck", {
+    height: 0.16, diameter: 0.18, tessellation: 10
+  }, scene);
+  neck.parent = player;
+  neck.position.y = 0.43;
+  neck.material = skinMat;
+  neck.metadata = { isPlayerAvatar: true };
+
+  for (const side of [-1, 1]) {
+    const eye = BABYLON.MeshBuilder.CreateSphere("avatar-eye-white-" + side, { diameter: 0.075, segments: 8 }, scene);
+    eye.parent = player;
+    eye.position.set(side * 0.095, 0.81, 0.205);
+    eye.material = whiteMat;
+    eye.metadata = { isPlayerAvatar: true };
+
+    const pupil = BABYLON.MeshBuilder.CreateSphere("avatar-pupil-" + side, { diameter: 0.038, segments: 8 }, scene);
+    pupil.parent = player;
+    pupil.position.set(side * 0.095, 0.805, 0.239);
+    pupil.material = eyeMat;
+    pupil.metadata = { isPlayerAvatar: true };
+
+    const ear = BABYLON.MeshBuilder.CreateSphere("avatar-ear-" + side, { diameter: 0.13, segments: 8 }, scene);
+    ear.parent = player;
+    ear.position.set(side * 0.235, 0.77, 0);
+    ear.scaling.set(0.55, 0.85, 0.65);
+    ear.material = skinMat;
+    ear.metadata = { isPlayerAvatar: true };
+  }
+
+  const avatarLimbs = { arms: [], legs: [] };
+  function makeAvatarLimb(name, side, pivotY, material, length, radius, collection, xOffset) {
+    const pivot = new BABYLON.TransformNode(name + "-pivot", scene);
+    pivot.parent = player;
+    pivot.position.set(side * xOffset, pivotY, 0);
+    const limb = BABYLON.MeshBuilder.CreateCapsule(name, { height: length, radius, tessellation: 8 }, scene);
+    limb.parent = pivot;
+    limb.position.y = -length * 0.43;
+    limb.material = material;
+    limb.metadata = { isPlayerAvatar: true };
+    const joint = BABYLON.MeshBuilder.CreateSphere(name + "-joint", { diameter: radius * 2.05, segments: 8 }, scene);
+    joint.parent = pivot;
+    joint.position.y = -0.015;
+    joint.material = material;
+    joint.metadata = { isPlayerAvatar: true };
+    collection.push(pivot);
+    return pivot;
+  }
+  for (const side of [-1, 1]) {
+    makeAvatarLimb("avatar-arm-" + side, side, 0.25, skinMat, 0.66, 0.105, avatarLimbs.arms, 0.36);
+    const legPivot = makeAvatarLimb("avatar-leg-" + side, side, -0.30, pantsMat, 0.62, 0.13, avatarLimbs.legs, 0.17);
+    const shoe = BABYLON.MeshBuilder.CreateBox("avatar-shoe-" + side, { width: 0.25, height: 0.13, depth: 0.39 }, scene);
+    shoe.parent = legPivot;
+    shoe.position.set(0, -0.54, 0.075);
+    shoe.material = shoeMat;
+    shoe.metadata = { isPlayerAvatar: true };
+  }
 
   const buildingColliders = [];
   const buildingActions = [];
@@ -255,7 +257,6 @@
   makeBuilding("village-house", -5, zones.kampung.z, new BABYLON.Color3(0.62, 0.42, 0.22), "RUMAH", 5, 3, 5);
   makeBuilding("village-house-2", 8, zones.kampung.z - 7, new BABYLON.Color3(0.58, 0.36, 0.20), "KAMPUNG", 5, 3, 5);
   makeBuilding("farm-shed", 5, zones.ladang.z, new BABYLON.Color3(0.42, 0.55, 0.24), "LADANG", 7, 3, 6);
-  makeBuilding("forest-shelter", zones.hutan.x, 5, new BABYLON.Color3(0.40, 0.34, 0.24), "PONDOK HUTAN", 7, 3.2, 6);
   // Props kawasan: fungsi kecil boleh diguna semula tanpa kod khas setiap objek.
   function makeTree(name, x, z, scale = 1) {
     const trunk = BABYLON.MeshBuilder.CreateCylinder(name + "-trunk", {
@@ -274,6 +275,10 @@
     crown.material = crownMat;
     buildingColliders.push({ x, z, halfWidth: 0.48 * scale, halfDepth: 0.48 * scale });
   }
+
+  // Hutan dibina oleh modul berasingan supaya reka bentuknya boleh diubah tanpa mengusik portal.
+  if (!window.DTM_BUILD_FOREST) throw new Error("Modul Hutan belum dimuatkan.");
+  window.DTM_BUILD_FOREST({ BABYLON, scene, zones, buildingColliders });
 
   function makeCropRow(name, x, z, count, spacing = 1.25) {
     const mat = new BABYLON.StandardMaterial(name + "-mat", scene);
@@ -347,9 +352,6 @@
   [[-20,zones.ladang.z-10],[-16,zones.ladang.z-10],[-12,zones.ladang.z-10],[12,zones.ladang.z-10],[16,zones.ladang.z-10],[20,zones.ladang.z-10],[-20,zones.ladang.z+14],[-16,zones.ladang.z+14],[-12,zones.ladang.z+14],[12,zones.ladang.z+14],[16,zones.ladang.z+14],[20,zones.ladang.z+14]].forEach((p,i)=>makeBananaPlant("pisang-"+i,p[0],p[1],0.8));
   [[-22,zones.ladang.z],[22,zones.ladang.z],[-22,zones.ladang.z+20],[22,zones.ladang.z+20]].forEach((p,i)=>makeCoconutPalm("kelapa-"+i,p[0],p[1],0.82));
 
-  // HUTAN SIMPANAN: sengaja belum diteroka untuk pengembangan masa depan.
-  [[-249,-76],[-235,-78],[-219,-80],[-202,-76],[-249,-58],[-235,-58],[-215,-58],[-249,-38],[-235,-35],[-215,-39],[-202,-54],[-247,-18],[-233,-16],[-215,-20],[-249,4],[-235,10],[-215,18],[-249,30],[-235,35],[-215,42],[-247,62],[-229,70]].forEach((p,i)=>makeTree("hutan-simpan-"+i,p[0],p[1],1.05+(i%3)*0.12));
-  // Bahagian tengah hutan dibiarkan lapang sebagai tanah simpanan.
 
   // NPC asas untuk dicapai melalui sistem interaksi umum.
   const npcs = [];
@@ -517,17 +519,20 @@
     return best;
   }
   function currentAreaKey() {
-    return zones[currentZoneKey].group === "utama"
-      ? nearestZoneKeyAt(player.position.x, player.position.z)
-      : currentZoneKey;
+    if (zones[currentZoneKey].group !== "utama") return currentZoneKey;
+    const px = player.position.x, pz = player.position.z;
+    if (px >= -275 && px <= -145 && pz >= -275 && pz <= -45) return "hutan";
+    return nearestZoneKeyAt(px, pz);
   }
   let debugGridVisible = false;
   const mapGridMeshes = [];
   function refreshMapGrid() {
     const group = zones[currentZoneKey].group;
-    mapGridMeshes.forEach(mesh => {
-      const visible = !!debugGridVisible &&
-        !!mesh.metadata && mesh.metadata.gridGroup === group;
+    // Semua lapisan grid (grid sementara dan grid tetap) dikawal oleh ikon mata.
+    scene.meshes.forEach(mesh => {
+      const metadata = mesh.metadata;
+      if (!metadata || (!metadata.isMapGrid && !metadata.isPermanentMapGrid)) return;
+      const visible = !!debugGridVisible && metadata.gridGroup === group;
       mesh.isVisible = visible;
       mesh.visibility = visible ? 1 : 0;
     });
@@ -535,14 +540,14 @@
   function applyActiveMap() {
     const center=zones[currentZoneKey], group=center.group;
     scene.meshes.forEach(mesh=>{
-      if(mesh===player||mesh===head||mesh.name.startsWith("interior-")){mesh.isVisible=true;return;}
+      if(mesh===player||(mesh.metadata&&mesh.metadata.isPlayerAvatar)||mesh.name.startsWith("interior-")){mesh.isVisible=true;return;}
       if(mesh.name==="world-ground"){mesh.isVisible=true;return;}
       if (mesh.metadata && mesh.metadata.isMapLabel) {
         mesh.isVisible = false;
         return;
       }
       if (mesh.metadata && mesh.metadata.isPermanentMapGrid) {
-        const visible = mesh.metadata.gridGroup === group;
+        const visible = !!debugGridVisible && mesh.metadata.gridGroup === group;
         mesh.isVisible = visible;
         mesh.visibility = visible ? 1 : 0;
         return;
@@ -562,7 +567,7 @@
   const portals = {
     KAMPUNG: [{ x: 0, z: -23, label: "AIR TERJUN & REKREASI", target: "airterjun", spawn: { x: -18, z: 0 } }],
     BAZAR: [{ x: 23, z: 0, label: "PASAR BESAR", target: "pasarbesar", spawn: { x: -18, z: 0 } }],
-    HUTAN: [{ x: -23, z: 0, label: "JETI SUNGAI", target: "jetisungai", spawn: { x: 18, z: 0 } }],
+    HUTAN: [{ x: -40, z: -265, label: "JETI SUNGAI", target: "jetisungai", spawn: { x: 18, z: 0 } }],
     AIRTERJUN: [{ x: -24, z: 0, label: "KEMBALI KE KAMPUNG", target: "kampung", spawn: { x: 0, z: 18 } }],
     PASARBESAR: [{ x: -24, z: 0, label: "KEMBALI KE BAZAR", target: "bazar", spawn: { x: -18, z: 0 } }],
     PELABUHANIKAN: [{ x: 24, z: 0, label: "KEMBALI KE KOTA", target: "kota", spawn: { x: 0, z: 18 } }],
@@ -602,7 +607,7 @@
     const sideOffset = 2.2;
     const signX = center.x + portal.x * 0.55 + (portal.x === 0 ? -sideOffset : 0);
     const signZ = center.z + portal.z * 0.55 + (portal.z === 0 ? sideOffset : 0);
-    const arrow = portal.x > 0 ? "→" : portal.x < 0 ? "←" : portal.z < 0 ? "↑" : "↓";
+    const arrow = portal.x < 0 && portal.z < 0 ? "↖" : portal.x > 0 && portal.z < 0 ? "↗" : portal.x < 0 && portal.z > 0 ? "↙" : portal.x > 0 && portal.z > 0 ? "↘" : portal.x > 0 ? "→" : portal.x < 0 ? "←" : portal.z < 0 ? "↑" : "↓";
     const post = BABYLON.MeshBuilder.CreateCylinder("direction-post-" + zoneName + index, {
       diameter: 0.16, height: 1.8, tessellation: 8
     }, scene);
@@ -971,7 +976,7 @@
   viewButton.setAttribute("aria-label", "Papar grid koordinat");
   viewButton.title = "Papar grid koordinat";
   Object.assign(viewButton.style, {
-    position: "fixed", top: "58px", right: "14px", zIndex: "40",
+    position: "fixed", top: "14px", right: "14px", zIndex: "40",
     border: "2px solid #fff", borderRadius: "50%", width: "48px", height: "48px",
     background: "#172554", color: "#fff", fontSize: "22px", fontWeight: "900"
   });
@@ -979,7 +984,7 @@
   viewButton.addEventListener("click", () => {
     debugGridVisible = !debugGridVisible;
     refreshMapGrid();
-    viewButton.textContent = debugGridVisible ? "✕" : "👁️";
+    viewButton.textContent = debugGridVisible ? "🙈" : "👁️";
     viewButton.setAttribute("aria-label", debugGridVisible ? "Sembunyikan grid koordinat" : "Papar grid koordinat");
     viewButton.title = debugGridVisible ? "Sembunyikan grid koordinat" : "Papar grid koordinat";
   });
@@ -987,6 +992,7 @@
   const activePointers = new Map();
   let pinchStartDistance = 0;
   let pinchStartRadius = camera.radius;
+  let gesturePinching = false;
   let moveTarget = null;
   let movePath = [];
   let lastTapTime = 0;
@@ -1003,6 +1009,7 @@
       const pts = Array.from(activePointers.values());
       pinchStartDistance = pointerDistance(pts[0], pts[1]);
       pinchStartRadius = camera.radius;
+      gesturePinching = true;
       pts.forEach(point => { point.dragged = true; });
     }
   });
@@ -1018,21 +1025,27 @@
       const distance = pointerDistance(pts[0], pts[1]);
       if (pinchStartDistance > 0) {
         camera.radius = BABYLON.Scalar.Clamp(
-          pinchStartRadius * pinchStartDistance / Math.max(1, distance), 22, 105
+          pinchStartRadius * pinchStartDistance / Math.max(1, distance),
+          camera.lowerRadiusLimit, camera.upperRadiusLimit
         );
       }
       return;
     }
+    // Selepas cubit, jangan anggap jari yang tinggal sebagai seretan satu jari.
+    if (gesturePinching) return;
     if (Math.hypot(event.clientX - point.startX, event.clientY - point.startY) > 8) {
       point.dragged = true;
-      // Seret satu jari hanya mengalihkan kamera; laluan avatar kekal berjalan.
-      const scale = camera.radius / Math.max(320, canvas.clientHeight) * 1.65;
-      const rightX = -Math.sin(camera.alpha);
-      const rightZ = Math.cos(camera.alpha);
-      const backX = Math.cos(camera.alpha);
-      const backZ = Math.sin(camera.alpha);
-      cameraPanOffset.x += -dx * scale * rightX + dy * scale * backX;
-      cameraPanOffset.z += -dx * scale * rightZ + dy * scale * backZ;
+      // Peta bergerak sehala dengan jari. Kira paksi daripada kamera sebenar,
+      // bukan alpha tetap, supaya seretan serong 45 darjah ikut arah sentuhan.
+      const worldPerPixel = (2 * camera.radius * Math.tan(camera.fov / 2)) /
+        Math.max(1, canvas.clientHeight);
+      const screenRight = camera.getDirection(BABYLON.Axis.X);
+      const screenUp = camera.getDirection(BABYLON.Axis.Y);
+      const upLength = Math.max(0.001, Math.hypot(screenUp.x, screenUp.z));
+      cameraPanOffset.x += -dx * worldPerPixel * screenRight.x -
+        dy * worldPerPixel * screenUp.x / upLength;
+      cameraPanOffset.z += -dx * worldPerPixel * screenRight.z -
+        dy * worldPerPixel * screenUp.z / upLength;
     }
   });
   function finishCanvasPointer(event) {
@@ -1040,6 +1053,7 @@
     const start = activePointers.get(event.pointerId);
     activePointers.delete(event.pointerId);
     if (activePointers.size || !start) return;
+    gesturePinching = false;
     const moved = start.dragged || Math.hypot(event.clientX - start.startX, event.clientY - start.startY) > 14;
     if (moved || currentInterior) return;
     const now = Date.now();
@@ -1074,13 +1088,75 @@
     ));
   }
   canvas.addEventListener("pointerup", finishCanvasPointer);
-  canvas.addEventListener("pointercancel", event => activePointers.delete(event.pointerId));
+  canvas.addEventListener("pointercancel", event => {
+    activePointers.delete(event.pointerId);
+    if (!activePointers.size) gesturePinching = false;
+  });
   canvas.addEventListener("wheel", event => {
-    camera.radius = BABYLON.Scalar.Clamp(camera.radius + event.deltaY * 0.035, 22, 105);
+    camera.radius = BABYLON.Scalar.Clamp(
+      camera.radius + event.deltaY * 0.035,
+      camera.lowerRadiusLimit, camera.upperRadiusLimit
+    );
   }, { passive: true });
 
+  // Indeks spatial mengelakkan imbasan semua 2,000+ collider pada setiap langkah avatar.
+  // Collider besar dimasukkan ke setiap petak yang disentuh; semakan setempat kekal tepat.
+  const COLLISION_CELL_SIZE = 10;
+  let collisionGrid = null;
+  let collisionGridLength = -1;
+
+  function buildCollisionGrid() {
+    const grid = new Map();
+    const cellKey = (gx, gz) => gx + "," + gz;
+    for (const item of buildingColliders) {
+      const minX = Math.floor((item.x - item.halfWidth) / COLLISION_CELL_SIZE);
+      const maxX = Math.floor((item.x + item.halfWidth) / COLLISION_CELL_SIZE);
+      const minZ = Math.floor((item.z - item.halfDepth) / COLLISION_CELL_SIZE);
+      const maxZ = Math.floor((item.z + item.halfDepth) / COLLISION_CELL_SIZE);
+      for (let gx = minX; gx <= maxX; gx++) {
+        for (let gz = minZ; gz <= maxZ; gz++) {
+          const key = cellKey(gx, gz);
+          if (!grid.has(key)) grid.set(key, []);
+          grid.get(key).push(item);
+        }
+      }
+    }
+    collisionGrid = grid;
+    collisionGridLength = buildingColliders.length;
+  }
+
+  // Laluan Hutan diberi koridor bebas collider supaya batang pokok tidak boleh
+  // mengunci pemain walaupun taburan pokok atau indeks collision berubah.
+  const forestTrailWorldPoints = [
+    [-225, 0], [-225, -45], [-232, -70], [-222, -95], [-240, -122],
+    [-234, -148], [-252, -172], [-244, -198], [-260, -222], [-255, -245], [-265, -265]
+  ];
+  function distanceToForestTrail(x, z) {
+    let nearest = Infinity;
+    for (let i = 0; i < forestTrailWorldPoints.length - 1; i++) {
+      const a = forestTrailWorldPoints[i], b = forestTrailWorldPoints[i + 1];
+      const dx = b[0] - a[0], dz = b[1] - a[1];
+      const lengthSq = dx * dx + dz * dz || 1;
+      const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / lengthSq));
+      nearest = Math.min(nearest, Math.hypot(x - (a[0] + t * dx), z - (a[1] + t * dz)));
+    }
+    return nearest;
+  }
+  function isForestPortalCorridor(x, z) {
+    // Termasuk sambungan dari jalan utama (z=0) ke pintu masuk hutan.
+    // Laluan ini sengaja boleh dilalui walaupun berada di luar petak hutan.
+    return distanceToForestTrail(x, z) <= 6.5 ||
+      Math.hypot(x + 265, z + 265) <= 10.5;
+  }
+
   function collidesWithBuilding(x, z) {
-    return buildingColliders.some(item =>
+    if (isForestPortalCorridor(x, z)) return false;
+    if (!collisionGrid || collisionGridLength !== buildingColliders.length) buildCollisionGrid();
+    const gx = Math.floor(x / COLLISION_CELL_SIZE);
+    const gz = Math.floor(z / COLLISION_CELL_SIZE);
+    const nearby = collisionGrid.get(gx + "," + gz);
+    if (!nearby) return false;
+    return nearby.some(item =>
       Math.abs(x - item.x) < item.halfWidth && Math.abs(z - item.z) < item.halfDepth
     );
   }
@@ -1098,7 +1174,9 @@
       const zone = zones[key];
       return Math.abs(x - zone.x) <= 25 && Math.abs(z - zone.z) <= 25;
     });
-    if (insideZone) return true;
+    // Hutan sebenar berada di A1–M23, bukan hanya sekitar titik sambungan jalan.
+    const insideForestBounds = x >= -275 && x <= -145 && z >= -275 && z <= -45;
+    if (insideZone || insideForestBounds || isForestPortalCorridor(x, z)) return true;
     const connectorHalfWidth = 3.5;
     const nearConnector = path => {
       for (let i = 0; i < path.length - 1; i++) {
@@ -1359,7 +1437,9 @@
   }
 
   applyActiveMap();
-  const walkSpeed = 2.6; // unit sesaat; pergerakan konsisten pada telefon dan PC.
+  const walkSpeed = 5.0; // larian anak yang pantas tetapi masih terkawal.
+  let avatarWalkTime = 0;
+  const avatarBaseY = 0.9;
   engine.runRenderLoop(() => {
     const deltaSeconds = Math.min(engine.getDeltaTime() / 1000, 0.05);
     const step = walkSpeed * deltaSeconds;
@@ -1390,7 +1470,8 @@
       movePath = [];
       moveTarget = null;
     }
-    if (x || z) {
+    const isMoving = !!(x || z);
+    if (isMoving) {
       const length = Math.hypot(x, z);
       x /= Math.max(1, length);
       z /= Math.max(1, length);
@@ -1401,6 +1482,19 @@
       if (currentInterior || (isWalkableArea(player.position.x, nextZ, zones[currentZoneKey].group) &&
           !collidesWithBuilding(player.position.x, nextZ))) player.position.z = nextZ;
       player.rotation.y = Math.atan2(x, z);
+    }
+    if (isMoving) {
+      avatarWalkTime += deltaSeconds * 11.5;
+      const swing = Math.sin(avatarWalkTime) * 0.62;
+      avatarLimbs.legs[0].rotation.x = swing;
+      avatarLimbs.legs[1].rotation.x = -swing;
+      avatarLimbs.arms[0].rotation.x = -swing * 0.82;
+      avatarLimbs.arms[1].rotation.x = swing * 0.82;
+      player.position.y = avatarBaseY + Math.abs(Math.sin(avatarWalkTime * 2)) * 0.045;
+    } else {
+      avatarLimbs.legs.forEach(pivot => pivot.rotation.x *= 0.72);
+      avatarLimbs.arms.forEach(pivot => pivot.rotation.x *= 0.72);
+      player.position.y += (avatarBaseY - player.position.y) * Math.min(1, deltaSeconds * 12);
     }
     const movementZone = zones[currentZoneKey];
     if (movementZone.group === "utama") {
@@ -1431,8 +1525,8 @@
     interactButton.style.display = nearbyNpc || nearbyAction ? "block" : "none";
     interactButton.textContent = nearbyNpc ? "BORAK: " + nearbyNpc.name.toUpperCase() :
       nearbyAction && nearbyAction.type === "food" ? "PILIH GERAI" : "MASUK / INTERAKSI";
-    const availablePortals = currentInterior ? [] : (portals[currentZoneKey.toUpperCase()] || []);
-    const activeZone = zones[currentZoneKey];
+    const availablePortals = currentInterior ? [] : (portals[(zones[currentZoneKey].group === "utama" ? currentAreaKey() : currentZoneKey).toUpperCase()] || []);
+    const activeZone = zones[currentAreaKey()];
     nearbyPortal = availablePortals.find(portal =>
       Math.hypot(
         player.position.x - (activeZone.x + portal.x),
@@ -1449,5 +1543,5 @@
   });
 
   window.addEventListener("resize", () => engine.resize());
-  status.textContent = "Dunia sedia. Sentuh lokasi untuk bergerak · Cubit skrin untuk zum.";
+  status.textContent = "Dunia sedia. Sentuh lokasi untuk bergerak.";
 })();
