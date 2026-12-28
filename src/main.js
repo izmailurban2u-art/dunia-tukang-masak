@@ -1141,8 +1141,8 @@
     return nearest;
   }
   function isForestPortalCorridor(x, z) {
-    const insideForest = x >= -275 && x <= -145 && z >= -275 && z <= -45;
-    if (!insideForest) return false;
+    // Termasuk sambungan dari jalan utama (z=0) ke pintu masuk hutan.
+    // Laluan ini sengaja boleh dilalui walaupun berada di luar petak hutan.
     return distanceToForestTrail(x, z) <= 6.5 ||
       Math.hypot(x + 265, z + 265) <= 10.5;
   }
@@ -1174,7 +1174,7 @@
     });
     // Hutan sebenar berada di A1–M23, bukan hanya sekitar titik sambungan jalan.
     const insideForestBounds = x >= -275 && x <= -145 && z >= -275 && z <= -45;
-    if (insideZone || insideForestBounds) return true;
+    if (insideZone || insideForestBounds || isForestPortalCorridor(x, z)) return true;
     const connectorHalfWidth = 3.5;
     const nearConnector = path => {
       for (let i = 0; i < path.length - 1; i++) {
