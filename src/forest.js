@@ -75,7 +75,8 @@
       mesh.material = mat;
       mesh.isPickable = false;
       mesh.position.y = -10000;
-      mesh.isVisible = true;
+      // Mesh sumber tidak dipaparkan; setiap instance ditetapkan visible secara jelas.
+      mesh.isVisible = false;
       treeTemplates.push(mesh);
       return mesh;
     }
@@ -97,6 +98,8 @@
       const p = at(x, z);
       const height = (4.8 + (variant % 3) * 0.65) * scale;
       const trunk = trunkTemplates[variant % 2].createInstance(name + "-trunk");
+      trunk.isVisible = true;
+      trunk.isPickable = false;
       trunk.position.set(p.x, height / 2, p.z);
       trunk.scaling.set(scale, height, scale);
       buildingColliders.push({ x: p.x, z: p.z, halfWidth: 0.48 * scale, halfDepth: 0.48 * scale });
@@ -108,6 +111,8 @@
       ];
       offsets.forEach((c, i) => {
         const crown = crownTemplates[i].createInstance(name + "-crown-" + i);
+        crown.isVisible = true;
+        crown.isPickable = false;
         crown.position.set(p.x + c[0] * scale, crownY + c[1] * scale, p.z + c[2] * scale);
         crown.scaling.set(scale, scale * 0.72, scale);
       });
