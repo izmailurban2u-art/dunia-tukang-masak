@@ -174,10 +174,10 @@
   }
   for (const side of [-1, 1]) {
     makeAvatarLimb("avatar-arm-" + side, side, 0.25, skinMat, 0.66, 0.105, avatarLimbs.arms, 0.36);
-    const legPivot = makeAvatarLimb("avatar-leg-" + side, side, -0.34, pantsMat, 0.72, 0.14, avatarLimbs.legs, 0.17);
+    const legPivot = makeAvatarLimb("avatar-leg-" + side, side, -0.30, pantsMat, 0.62, 0.13, avatarLimbs.legs, 0.17);
     const shoe = BABYLON.MeshBuilder.CreateBox("avatar-shoe-" + side, { width: 0.25, height: 0.13, depth: 0.39 }, scene);
     shoe.parent = legPivot;
-    shoe.position.set(0, -0.66, 0.075);
+    shoe.position.set(0, -0.54, 0.075);
     shoe.material = shoeMat;
     shoe.metadata = { isPlayerAvatar: true };
   }
