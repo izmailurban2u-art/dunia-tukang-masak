@@ -1541,5 +1541,5 @@
   });
 
   window.addEventListener("resize", () => engine.resize());
-  status.textContent = "Dunia sedia. Sentuh lokasi untuk bergerak · Cubit skrin untuk zum.";
+  status.textContent = "Dunia sedia. Sentuh lokasi untuk bergerak.";
 })();
