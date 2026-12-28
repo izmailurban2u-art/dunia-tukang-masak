@@ -1020,8 +1020,39 @@
     );
   }, { passive: true });
 
+  // Indeks spatial mengelakkan imbasan semua 2,000+ collider pada setiap langkah avatar.
+  // Collider besar dimasukkan ke setiap petak yang disentuh; semakan setempat kekal tepat.
+  const COLLISION_CELL_SIZE = 10;
+  let collisionGrid = null;
+  let collisionGridLength = -1;
+
+  function buildCollisionGrid() {
+    const grid = new Map();
+    const cellKey = (gx, gz) => gx + "," + gz;
+    for (const item of buildingColliders) {
+      const minX = Math.floor((item.x - item.halfWidth) / COLLISION_CELL_SIZE);
+      const maxX = Math.floor((item.x + item.halfWidth) / COLLISION_CELL_SIZE);
+      const minZ = Math.floor((item.z - item.halfDepth) / COLLISION_CELL_SIZE);
+      const maxZ = Math.floor((item.z + item.halfDepth) / COLLISION_CELL_SIZE);
+      for (let gx = minX; gx <= maxX; gx++) {
+        for (let gz = minZ; gz <= maxZ; gz++) {
+          const key = cellKey(gx, gz);
+          if (!grid.has(key)) grid.set(key, []);
+          grid.get(key).push(item);
+        }
+      }
+    }
+    collisionGrid = grid;
+    collisionGridLength = buildingColliders.length;
+  }
+
   function collidesWithBuilding(x, z) {
-    return buildingColliders.some(item =>
+    if (!collisionGrid || collisionGridLength !== buildingColliders.length) buildCollisionGrid();
+    const gx = Math.floor(x / COLLISION_CELL_SIZE);
+    const gz = Math.floor(z / COLLISION_CELL_SIZE);
+    const nearby = collisionGrid.get(gx + "," + gz);
+    if (!nearby) return false;
+    return nearby.some(item =>
       Math.abs(x - item.x) < item.halfWidth && Math.abs(z - item.z) < item.halfDepth
     );
   }
