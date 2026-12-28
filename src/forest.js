@@ -74,7 +74,8 @@
       mesh.name = name;
       mesh.material = mat;
       mesh.isPickable = false;
-      mesh.isVisible = false;
+      mesh.position.y = -10000;
+      mesh.isVisible = true;
       treeTemplates.push(mesh);
       return mesh;
     }
@@ -250,21 +251,23 @@
       }
     });
 
-    // Grid rapat deterministik; berhenti hanya apabila 2,000 pokok benar-benar dibina.
-    for (let row = 0; row < 200 && treeCount < 2000; row++) {
-      const z = -112 + row * 1.15;
-      if (z > 112) break;
-      for (let col = 0; col < 200 && treeCount < 2000; col++) {
-        const x = -62 + col * 0.72;
-        if (x > 62) break;
-        const tx = x + (forestNoise(x, z) - 0.5) * 1.0;
-        const tz = z + (forestNoise(x + 19, z - 13) - 0.5) * 1.0;
+    // Calon tersebar di seluruh kawasan dahulu, kemudian disusun secara rawak tetap
+    // supaya 2,000 pokok memenuhi seluruh hutan, bukan tertumpu di satu hujung.
+    const treeCandidates = [];
+    for (let z = -112; z <= 112; z += 2.4) {
+      for (let x = -62; x <= 62; x += 2.4) {
+        const tx = x + (forestNoise(x, z) - 0.5) * 1.4;
+        const tz = z + (forestNoise(x + 19, z - 13) - 0.5) * 1.4;
         if (Math.hypot(tx + 55, tz + 105) < 17 || nearForestTrail(tx, tz, 9.5)) continue;
-        // Selang-seli saiz dan spesies kanopi untuk rupa hutan semula jadi.
-        const scale = 0.72 + forestNoise(x - 31, z + 57) * 0.58;
-        broadleaf("forest-dense-tree-" + treeCount, tx, tz, scale, treeCount + 3);
-        treeCount++;
+        treeCandidates.push({ x: tx, z: tz, order: forestNoise(x + 83, z - 47) });
       }
+    }
+    treeCandidates.sort((a, b) => a.order - b.order);
+    for (const candidate of treeCandidates) {
+      if (treeCount >= 2000) break;
+      const scale = 0.72 + forestNoise(candidate.x - 31, candidate.z + 57) * 0.58;
+      broadleaf("forest-dense-tree-" + treeCount, candidate.x, candidate.z, scale, treeCount + 3);
+      treeCount++;
     }
     if (treeCount !== 2000) throw new Error("Hutan gagal membina 2,000 pokok: " + treeCount);
 
