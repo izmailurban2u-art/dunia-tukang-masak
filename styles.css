@@ -10,4 +10,4 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
 @media(orientation:portrait){#hud{right:70px;max-width:calc(100vw - 88px)}}
 
 /* Paparan ujian: hanya butang mata dikekalkan. */
-#hud,#rotate-note,#enter-map,#interact-button,#exit-interior-button{display:none!important}
+#hud,#rotate-note,#interact-button,#exit-interior-button{display:none!important}

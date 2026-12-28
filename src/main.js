@@ -1437,7 +1437,7 @@
   }
 
   applyActiveMap();
-  const walkSpeed = 5.0; // larian anak yang pantas tetapi masih terkawal.
+  const walkSpeed = 10.0; // kelajuan larian dinaikkan untuk perjalanan jauh.
   let avatarWalkTime = 0;
   const avatarBaseY = 0.9;
   engine.runRenderLoop(() => {
@@ -1525,8 +1525,9 @@
     interactButton.style.display = nearbyNpc || nearbyAction ? "block" : "none";
     interactButton.textContent = nearbyNpc ? "BORAK: " + nearbyNpc.name.toUpperCase() :
       nearbyAction && nearbyAction.type === "food" ? "PILIH GERAI" : "MASUK / INTERAKSI";
-    const availablePortals = currentInterior ? [] : (portals[(zones[currentZoneKey].group === "utama" ? currentAreaKey() : currentZoneKey).toUpperCase()] || []);
-    const activeZone = zones[currentAreaKey()];
+    const portalAreaKey = zones[currentZoneKey].group === "utama" ? currentAreaKey() : currentZoneKey;
+    const availablePortals = currentInterior ? [] : (portals[portalAreaKey.toUpperCase()] || []);
+    const activeZone = zones[portalAreaKey];
     nearbyPortal = availablePortals.find(portal =>
       Math.hypot(
         player.position.x - (activeZone.x + portal.x),

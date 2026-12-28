@@ -414,9 +414,11 @@
 
     // Batu-batu besar membingkai portal dari sisi kiri, kanan dan belakang.
     // Tiada collider diletakkan pada batu supaya ruang interaksi portal kekal bebas.
-    riverBoulderPile("portal-river-boulders-west", -71, -105, 5, 2.15, 1.28, 1);
+    // Longgokan timur kekal di petak kedua dari C ke D.
+    // Dua longgokan yang terkeluar dipindahkan ke petak kedua dari C ke A.
+    riverBoulderPile("portal-river-boulders-west", -58, -81, 5, 2.15, 1.28, 1);
     riverBoulderPile("portal-river-boulders-east", -39, -109, 5, 2.05, 1.18, 2);
-    riverBoulderPile("portal-river-boulders-back", -55, -126, 4, 1.85, 1.12, 3);
+    riverBoulderPile("portal-river-boulders-back", -52, -89, 4, 1.85, 1.12, 3);
 
     fallenLog("forest-fallen-log-1", 35, -30, 3.4, 0.25);
     fallenLog("forest-fallen-log-2", -42, 56, 2.6, -0.45);
