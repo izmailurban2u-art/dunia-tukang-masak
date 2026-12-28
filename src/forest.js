@@ -67,7 +67,7 @@
     trail.material = pathMat;
     trail.isPickable = false;
 
-    // Geometri pokok dikongsi melalui thin instances: 2,000 pokok tanpa 10,000 mesh berasingan.
+    // Geometri pokok dikongsi melalui Babylon instances: 2,000 pokok tanpa bina geometri baharu bagi setiap batang.
     const treeTemplates = [];
     function makeTreeTemplate(name, geometry, mat) {
       const mesh = geometry();
