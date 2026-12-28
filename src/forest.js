@@ -214,6 +214,41 @@
       [-48, 113, 0.98], [42, 115, 1.04]
     ].forEach((v, i) => broadleaf("forest-tree-" + i, v[0], v[1], v[2], i));
 
+    // Kanopi tambahan: grid rawak tetap supaya hutan benar-benar padat,
+    // tetapi lorong denai dan ruang portal dibiarkan lapang.
+    function forestNoise(x, z) {
+      const n = Math.sin(x * 127.1 + z * 311.7 + 41.7) * 43758.5453;
+      return n - Math.floor(n);
+    }
+    function distanceToSegment(px, pz, ax, az, bx, bz) {
+      const dx = bx - ax, dz = bz - az;
+      const len2 = dx * dx + dz * dz || 1;
+      const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / len2));
+      return Math.hypot(px - (ax + t * dx), pz - (az + t * dz));
+    }
+    function nearForestTrail(x, z, clearance) {
+      for (let i = 0; i < pathPoints.length - 1; i++) {
+        const a = pathPoints[i], b = pathPoints[i + 1];
+        if (distanceToSegment(center.x + x, center.z + z, a.x, a.z, b.x, b.z) < clearance) return true;
+      }
+      return false;
+    }
+
+    let denseTreeCount = 0;
+    for (let z = -112; z <= 112; z += 8) {
+      for (let x = -62; x <= 62; x += 8) {
+        const jx = (forestNoise(x, z) - 0.5) * 4.2;
+        const jz = (forestNoise(x + 19, z - 13) - 0.5) * 4.2;
+        const tx = x + jx, tz = z + jz;
+        const chance = forestNoise(x + 73, z + 29);
+        const inPortalClearing = Math.hypot(tx + 55, tz + 105) < 15;
+        if (chance < 0.66 || inPortalClearing || nearForestTrail(tx, tz, 6.2)) continue;
+        const scale = 0.78 + forestNoise(x - 31, z + 57) * 0.48;
+        broadleaf("forest-dense-tree-" + denseTreeCount, tx, tz, scale, denseTreeCount + 3);
+        denseTreeCount++;
+      }
+    }
+
     palm("forest-palm-1", 43, -20, 0.92);
     palm("forest-palm-2", -4, 73, 0.82);
     palm("forest-palm-3", 38, 65, 0.78);
@@ -222,10 +257,31 @@
       [-43, -88, 0.9], [-26, -58, 0.85], [35, -88, 0.9], [42, -48, 0.8],
       [-48, -22, 0.95], [36, -5, 0.82], [45, 32, 0.82], [-40, 83, 0.78]
     ].forEach((v, i) => bush("forest-bush-" + i, v[0], v[1], v[2]));
+    let undergrowthCount = 0;
+    for (let z = -108; z <= 108; z += 13) {
+      for (let x = -58; x <= 58; x += 13) {
+        const jx = (forestNoise(x + 7, z + 11) - 0.5) * 5;
+        const jz = (forestNoise(x - 17, z + 23) - 0.5) * 5;
+        if (forestNoise(x + 101, z - 37) < 0.42) continue;
+        if (Math.hypot(x + jx + 55, z + jz + 105) < 13) continue;
+        if (nearForestTrail(x + jx, z + jz, 4.4)) continue;
+        bush("forest-understory-bush-" + undergrowthCount, x + jx, z + jz, 0.72 + forestNoise(x, z) * 0.5);
+        undergrowthCount++;
+      }
+    }
 
     [
       [-44, -100], [-35, -30], [3, -96], [46, -58], [42, 18], [-45, 55], [28, 100]
     ].forEach((p, i) => fern("forest-fern-" + i, p[0], p[1], 0.8 + (i % 2) * 0.18));
+    let fernCount = 0;
+    for (let z = -104; z <= 104; z += 17) {
+      for (let x = -56; x <= 56; x += 17) {
+        if (forestNoise(x + 211, z + 91) < 0.34) continue;
+        if (Math.hypot(x + 55, z + 105) < 12 || nearForestTrail(x, z, 3.8)) continue;
+        fern("forest-floor-fern-" + fernCount, x, z, 0.72 + forestNoise(x - 9, z + 5) * 0.42);
+        fernCount++;
+      }
+    }
 
     [[-18, -14], [-15, 14], [17, 13], [19, -2], [2, 18], [-5, -19]].forEach((p, i) =>
       rock("forest-rock-" + i, p[0], p[1], 0.75 + (i % 3) * 0.18)
@@ -265,6 +321,6 @@
     signFace.material = signMat;
     signPost.isPickable = signBoard.isPickable = signFace.isPickable = false;
 
-    return { trees: 21, path: trail, portalManagedExternally: true };
+    return { trees: 27 + denseTreeCount, undergrowth: undergrowthCount, ferns: fernCount, path: trail, portalManagedExternally: true };
   };
 })();
