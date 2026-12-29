@@ -1104,8 +1104,22 @@
     const now = Date.now();
     if (now - lastTapTime < 250) return;
     lastTapTime = now;
-    const pick = scene.pick(event.clientX, event.clientY);
-    if (!pick || !pick.hit || !pick.pickedPoint) return;
+    // Gunakan koordinat setempat canvas supaya tap tepat pada skrin telefon/PWA.
+    const rect = canvas.getBoundingClientRect();
+    const pickX = event.clientX - rect.left;
+    const pickY = event.clientY - rect.top;
+    let pick = scene.pick(pickX, pickY);
+    // Jika tiada mesh visual dipilih, ambil titik sentuhan pada satah tanah.
+    if (!pick || !pick.hit || !pick.pickedPoint) {
+      const ray = scene.createPickingRay(pickX, pickY, BABYLON.Matrix.Identity(), camera, false);
+      const distance = ray.intersectsPlane(new BABYLON.Plane(0, 1, 0, 0));
+      if (distance === null || distance < 0) return;
+      pick = {
+        hit: true,
+        pickedPoint: ray.origin.add(ray.direction.scale(distance)),
+        pickedMesh: ground
+      };
+    }
     const pickedMesh = pick.pickedMesh;
     if (isDriving) {
       const point=pick.pickedPoint;
@@ -1121,7 +1135,11 @@
     if (pickedMesh && pickedMesh.metadata && pickedMesh.metadata.isTestCar) {
       const nearX=testCar.root.position.x-player.position.x;
       const nearZ=testCar.root.position.z-player.position.z;
-      if(Math.hypot(nearX,nearZ)>4.5) setMoveTarget(new BABYLON.Vector3(testCar.root.position.x+nearX*.45,.9,testCar.root.position.z+nearZ*.45));
+      const length=Math.max(0.1,Math.hypot(nearX,nearZ));
+      if(length>4.5) setMoveTarget(new BABYLON.Vector3(
+        testCar.root.position.x-nearX/length*3, .9,
+        testCar.root.position.z-nearZ/length*3
+      ));
       else vehicleButton.style.display="block";
       return;
     }
@@ -1524,10 +1542,17 @@
 
   function setMoveTarget(target) {
     moveTarget = target;
-    movePath = currentInterior ? [] : findWalkPath(player.position, target);
+    // Perjalanan jauh ke portal Jeti guna jalan sambungan dan denai hutan sedia ada.
+    // Elak carian grid seluruh peta untuk destinasi portal pada telefon.
+    const isForestPortalTarget = Math.hypot(target.x + 265, target.z + 265) <= 18;
+    movePath = currentInterior ? [] : isForestPortalTarget
+      ? buildVehicleRoute(target)
+      : findWalkPath(player.position, target);
     if (!movePath.length) {
       moveTarget = null;
       showTemporaryStatus("Laluan belum dapat dicapai dari lokasi sekarang.", 3500);
+    } else {
+      showTemporaryStatus("Avatar sedang menuju lokasi yang ditap.", 1800);
     }
   }
 

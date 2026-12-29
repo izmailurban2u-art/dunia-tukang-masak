@@ -114,7 +114,7 @@
       box("car-hood-crease-"+side,.025,.018,1.10,side*.64,1.292,1.38,chrome);
       box("car-rocker-highlight-"+side,.025,.035,2.25,side*.99,.65,0,chrome);
     }
-    root.position.set(0,0, -2.2);
+    root.position.set(0,0, 8); // Parkir di jalan utara, terpisah daripada avatar spawn.
     root.rotation.y=0;
     return {
       root,
