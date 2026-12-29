@@ -62,8 +62,8 @@
       const dx = b.x - a.x, dz = b.z - a.z;
       const len = Math.max(0.001, Math.hypot(dx, dz));
       const nx = -dz / len, nz = dx / len;
-      left.push(new BABYLON.Vector3(p.x + nx * 1.55, 0.075, p.z + nz * 1.55));
-      right.push(new BABYLON.Vector3(p.x - nx * 1.55, 0.075, p.z - nz * 1.55));
+      left.push(new BABYLON.Vector3(p.x + nx * 2.3, 0.075, p.z + nz * 2.3));
+      right.push(new BABYLON.Vector3(p.x - nx * 2.3, 0.075, p.z - nz * 2.3));
     }
     const trail = BABYLON.MeshBuilder.CreateRibbon("forest-winding-dirt-trail", {
       pathArray: [left, right],
@@ -414,11 +414,11 @@
 
     // Batu-batu besar membingkai portal dari sisi kiri, kanan dan belakang.
     // Tiada collider diletakkan pada batu supaya ruang interaksi portal kekal bebas.
-    // Longgokan timur kekal di petak kedua dari C ke D.
-    // Dua longgokan yang terkeluar dipindahkan ke petak kedua dari C ke A.
-    riverBoulderPile("portal-river-boulders-west", -58, -81, 5, 2.15, 1.28, 1);
-    riverBoulderPile("portal-river-boulders-east", -39, -109, 5, 2.05, 1.18, 2);
-    riverBoulderPile("portal-river-boulders-back", -52, -89, 4, 1.85, 1.12, 3);
+    // Ketiga-tiga longgokan diletakkan tepat di dalam lot W34-71.
+    // Pusat lot: x=-265, z=255; semua batu kekal dalam sempadan 20m x 20m.
+    riverBoulderPile("portal-river-boulders-west", -60, 415, 5, 2.15, 1.28, 1);
+    riverBoulderPile("portal-river-boulders-east", -55, 415, 5, 2.05, 1.18, 2);
+    riverBoulderPile("portal-river-boulders-back", -50, 415, 4, 1.85, 1.12, 3);
 
     fallenLog("forest-fallen-log-1", 35, -30, 3.4, 0.25);
     fallenLog("forest-fallen-log-2", -42, 56, 2.6, -0.45);

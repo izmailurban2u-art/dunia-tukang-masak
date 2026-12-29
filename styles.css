@@ -9,5 +9,7 @@ html,body{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans
 button{font-family:inherit;cursor:pointer;touch-action:manipulation}
 @media(orientation:portrait){#hud{right:70px;max-width:calc(100vw - 88px)}}
 
-/* Paparan ujian: hanya butang mata dikekalkan. */
-#hud,#rotate-note,#interact-button,#exit-interior-button{display:none!important}
+/* HUD ringkas untuk ujian pemanduan dan interaksi. */
+#hud{display:block!important}
+#rotate-note{display:none!important}
+#interact-button,#exit-interior-button{display:none!important}

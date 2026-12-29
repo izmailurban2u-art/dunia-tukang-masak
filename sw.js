@@ -1,12 +1,12 @@
 "use strict";
-const SHELL_CACHE = "dtm-shell-v5";
+const SHELL_CACHE = "dtm-shell-v8";
 const ENGINE_CACHE = "dtm-engine-v1";
 const ENGINE_HOSTS = new Set(["cdn.babylonjs.com", "cdn.jsdelivr.net"]);
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(SHELL_CACHE);
-    await cache.addAll(["./", "./index.html", "./styles.css", "./src/main.js", "./src/road-network.js", "./src/forest.js"]);
+    await cache.addAll(["./", "./index.html", "./manifest.webmanifest", "./styles.css", "./src/main.js", "./src/road-network.js", "./src/forest.js", "./src/vehicle.js"]);
     await self.skipWaiting();
   })());
 });

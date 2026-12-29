@@ -4,8 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#171717">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.webmanifest">
   <title>Dunia Tukang Masak — Prototype 01</title>
-  <link rel="stylesheet" href="styles.css?build=ui-v5">
+  <link rel="stylesheet" href="styles.css?build=ui-v7">
   <style>
     html,body,#game-shell{position:fixed;inset:0;width:100%;height:100%;margin:0;overflow:hidden;background:#171717}
     #game-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:0;touch-action:none}
@@ -104,7 +108,7 @@
         function loadLocalModule(path, onload, label) {
           var script = document.createElement("script");
           var url = new URL(path, document.baseURI);
-          url.searchParams.set("build", "ui-v5");
+          url.searchParams.set("build", "ui-v7");
           script.src = url.href;
           script.onload = onload;
           script.onerror = function () {
@@ -115,9 +119,11 @@
         }
         loadLocalModule("src/road-network.js", function () {
           loadLocalModule("src/forest.js", function () {
-            loadLocalModule("src/main.js", function () {
+            loadLocalModule("src/vehicle.js", function () {
+              loadLocalModule("src/main.js", function () {
               status.textContent = "Dunia sedia.";
-            }, "modul dunia");
+              }, "modul dunia");
+            }, "modul kereta");
           }, "modul hutan");
         }, "modul jalan");
       }
