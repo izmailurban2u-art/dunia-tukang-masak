@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="./manifest.webmanifest">
   <title>Dunia Tukang Masak — Prototype 01</title>
-  <link rel="stylesheet" href="styles.css?build=ui-v7">
+  <link rel="stylesheet" href="styles.css?build=ui-v8">
   <style>
     html,body,#game-shell{position:fixed;inset:0;width:100%;height:100%;margin:0;overflow:hidden;background:#171717}
     #game-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:0;touch-action:none}
@@ -108,7 +108,7 @@
         function loadLocalModule(path, onload, label) {
           var script = document.createElement("script");
           var url = new URL(path, document.baseURI);
-          url.searchParams.set("build", "ui-v7");
+          url.searchParams.set("build", "ui-v8");
           script.src = url.href;
           script.onload = onload;
           script.onerror = function () {
@@ -142,7 +142,7 @@
       var button = document.getElementById("screen-button");
       var shell = document.getElementById("game-shell");
       function updateButton() {
-        var fullscreen = !!document.fullscreenElement;
+        var fullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement);
         var landscape = screen.orientation && screen.orientation.type
           ? screen.orientation.type.indexOf("landscape") === 0
           : window.innerWidth > window.innerHeight;
@@ -150,12 +150,15 @@
         else button.textContent = landscape ? "KELUAR SKRIN PENUH" : "SKRIN PENUH · PUSING TELEFON";
       }
       button.addEventListener("click", async function () {
-        if (document.fullscreenElement) {
-          try { await document.exitFullscreen(); }
-          catch (error) { button.textContent = "TAK DAPAT KELUAR"; }
+        if (document.fullscreenElement || document.webkitFullscreenElement) {
+          try {
+            if (document.exitFullscreen) await document.exitFullscreen();
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+          } catch (error) { button.textContent = "TAK DAPAT KELUAR"; }
           return;
         }
-        var target = shell || document.documentElement;
+        // Fullscreen pada keseluruhan dokumen lebih konsisten di Chrome Android.
+        var target = document.documentElement || shell;
         var request = target.requestFullscreen || target.webkitRequestFullscreen;
         if (!request) {
           button.textContent = "BUKA DI CHROME";
@@ -178,6 +181,7 @@
         updateButton();
       });
       document.addEventListener("fullscreenchange", updateButton);
+      document.addEventListener("webkitfullscreenchange", updateButton);
       if (screen.orientation && screen.orientation.addEventListener) {
         screen.orientation.addEventListener("change", updateButton);
       }
