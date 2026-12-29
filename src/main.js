@@ -1207,7 +1207,7 @@
     return prefix.concat(route.slice(nearest+1).map(p=>new BABYLON.Vector3(p[0],0.9,p[1])));
   }
   function vehicleCanOccupy(x,z) {
-    const samples=[[0,0],[1.12,1.65],[-1.12,1.65],[1.12,-1.65],[-1.12,-1.65]];
+    const samples=[[0,0],[1.05,2.0],[-1.05,2.0],[1.05,-2.0],[-1.05,-2.0]];
     if (!collisionGrid || collisionGridLength!==buildingColliders.length) buildCollisionGrid();
     for(const [ox,oz] of samples){
       const px=x+ox,pz=z+oz;
