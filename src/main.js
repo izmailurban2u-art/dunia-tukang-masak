@@ -279,6 +279,8 @@
   // Hutan dibina oleh modul berasingan supaya reka bentuknya boleh diubah tanpa mengusik portal.
   if (!window.DTM_BUILD_FOREST) throw new Error("Modul Hutan belum dimuatkan.");
   window.DTM_BUILD_FOREST({ BABYLON, scene, zones, buildingColliders });
+  if (!window.DTM_BUILD_TEST_CAR) throw new Error("Modul kereta ujian belum dimuatkan.");
+  const testCar = window.DTM_BUILD_TEST_CAR({ BABYLON, scene });
 
   function makeCropRow(name, x, z, count, spacing = 1.25) {
     const mat = new BABYLON.StandardMaterial(name + "-mat", scene);
@@ -995,6 +997,49 @@
   let gesturePinching = false;
   let moveTarget = null;
   let movePath = [];
+  let isDriving = false;
+  let vehiclePath = [];
+  let vehicleSavedCamera = null;
+  const vehicleButton = document.createElement("button");
+  vehicleButton.id = "vehicle-control-button";
+  vehicleButton.type = "button";
+  vehicleButton.textContent = "MASUK KERETA";
+  Object.assign(vehicleButton.style, {
+    position:"fixed",left:"50%",bottom:"calc(env(safe-area-inset-bottom) + 22px)",
+    transform:"translateX(-50%)",zIndex:"35",display:"none",padding:"13px 22px",
+    border:"2px solid #dbeafe",borderRadius:"999px",background:"linear-gradient(135deg,#12345a,#071426)",
+    color:"#fff",fontWeight:"900",fontSize:"14px",letterSpacing:".04em",
+    boxShadow:"0 5px 22px #000b",touchAction:"manipulation"
+  });
+  document.getElementById("game-shell").appendChild(vehicleButton);
+  function enterTestCar() {
+    if (isDriving || Math.hypot(player.position.x-testCar.root.position.x,player.position.z-testCar.root.position.z)>5.2) return;
+    vehicleSavedCamera={radius:camera.radius,lower:camera.lowerRadiusLimit,upper:camera.upperRadiusLimit};
+    isDriving=true; vehiclePath=[]; moveTarget=null; movePath=[];
+    player.position.set(testCar.root.position.x,0.9,testCar.root.position.z);
+    player.setEnabled(false);
+    camera.lowerRadiusLimit=14; camera.upperRadiusLimit=70; camera.radius=27;
+    cameraPanOffset.set(0,0,0);
+    showTemporaryStatus("Memandu kereta ujian · Tap jalan atau destinasi untuk bergerak.",4500);
+  }
+  function exitTestCar() {
+    if (!isDriving) return;
+    isDriving=false; vehiclePath=[];
+    const sideX=testCar.root.position.x+Math.cos(testCar.root.rotation.y)*2.4;
+    const sideZ=testCar.root.position.z-Math.sin(testCar.root.rotation.y)*2.4;
+    const safe=findSafeWalkPosition(sideX,sideZ,currentZoneKey) ||
+      findSafeWalkPosition(testCar.root.position.x+2.5,testCar.root.position.z,currentZoneKey);
+    if(safe) player.position.copyFrom(safe);
+    player.setEnabled(true);
+    if(vehicleSavedCamera){
+      camera.lowerRadiusLimit=vehicleSavedCamera.lower;
+      camera.upperRadiusLimit=vehicleSavedCamera.upper;
+      camera.radius=BABYLON.Scalar.Clamp(vehicleSavedCamera.radius,camera.lowerRadiusLimit,camera.upperRadiusLimit);
+      vehicleSavedCamera=null;
+    }
+    showTemporaryStatus("Anda keluar dari kereta. Kereta kekal di tempat terakhir.",3500);
+  }
+  vehicleButton.addEventListener("click",()=>isDriving?exitTestCar():enterTestCar());
   let lastTapTime = 0;
   function pointerDistance(a, b) {
     return Math.hypot(a.x - b.x, a.y - b.y);
@@ -1062,6 +1107,24 @@
     const pick = scene.pick(event.clientX, event.clientY);
     if (!pick || !pick.hit || !pick.pickedPoint) return;
     const pickedMesh = pick.pickedMesh;
+    if (isDriving) {
+      const point=pick.pickedPoint;
+      const center=zones[currentZoneKey];
+      const bounds=center.group==="utama"?{minX:-275,maxX:275,minZ:-275,maxZ:275}:
+        {minX:center.x-23,maxX:center.x+23,minZ:center.z-23,maxZ:center.z+23};
+      setVehicleDestination(new BABYLON.Vector3(
+        BABYLON.Scalar.Clamp(point.x,bounds.minX,bounds.maxX),0.9,
+        BABYLON.Scalar.Clamp(point.z,bounds.minZ,bounds.maxZ)
+      ));
+      return;
+    }
+    if (pickedMesh && pickedMesh.metadata && pickedMesh.metadata.isTestCar) {
+      const nearX=testCar.root.position.x-player.position.x;
+      const nearZ=testCar.root.position.z-player.position.z;
+      if(Math.hypot(nearX,nearZ)>4.5) setMoveTarget(new BABYLON.Vector3(testCar.root.position.x+nearX*.45,.9,testCar.root.position.z+nearZ*.45));
+      else vehicleButton.style.display="block";
+      return;
+    }
     const tappedBuilding = buildingActions.find(item => item.mesh === pickedMesh);
     const tappedNpc = npcs.find(item => item.mesh === pickedMesh);
     const center = zones[currentZoneKey];
@@ -1131,6 +1194,38 @@
     [-225, 0], [-225, -45], [-232, -70], [-222, -95], [-240, -122],
     [-234, -148], [-252, -172], [-244, -198], [-260, -222], [-255, -245], [-265, -265]
   ];
+  function buildVehicleRoute(target) {
+    const portalTarget = Math.hypot(target.x + 265, target.z + 265) <= 18;
+    if (!portalTarget) return findWalkPath(player.position,target);
+    const route = mainConnectorPaths.hutan.concat(forestTrailWorldPoints.slice(1));
+    let nearest=0,best=Infinity;
+    route.forEach((p,i)=>{const d=Math.hypot(player.position.x-p[0],player.position.z-p[1]);if(d<best){best=d;nearest=i;}});
+    const join=new BABYLON.Vector3(route[nearest][0],0.9,route[nearest][1]);
+    let prefix=[];
+    if(best>1.5) prefix=findWalkPath(player.position,join);
+    if(!prefix.length && best>1.5) return [];
+    return prefix.concat(route.slice(nearest+1).map(p=>new BABYLON.Vector3(p[0],0.9,p[1])));
+  }
+  function vehicleCanOccupy(x,z) {
+    const samples=[[0,0],[1.12,1.65],[-1.12,1.65],[1.12,-1.65],[-1.12,-1.65]];
+    if (!collisionGrid || collisionGridLength!==buildingColliders.length) buildCollisionGrid();
+    for(const [ox,oz] of samples){
+      const px=x+ox,pz=z+oz;
+      if(!isWalkableArea(px,pz,zones[currentZoneKey].group)) return false;
+      const gx=Math.floor(px/COLLISION_CELL_SIZE),gz=Math.floor(pz/COLLISION_CELL_SIZE);
+      for(let ix=-1;ix<=1;ix++) for(let iz=-1;iz<=1;iz++){
+        const nearby=collisionGrid.get((gx+ix)+","+(gz+iz))||[];
+        if(nearby.some(item=>Math.abs(px-item.x)<item.halfWidth+.55&&Math.abs(pz-item.z)<item.halfDepth+.55)) return false;
+      }
+    }
+    return true;
+  }
+  function setVehicleDestination(target) {
+    vehiclePath=buildVehicleRoute(target);
+    if(!vehiclePath.length){showTemporaryStatus("Kereta tak jumpa laluan selamat ke destinasi itu.",3500);return;}
+    showTemporaryStatus("Navigasi kereta aktif · ikut laluan ke destinasi.",2500);
+  }
+
   function distanceToForestTrail(x, z) {
     let nearest = Infinity;
     for (let i = 0; i < forestTrailWorldPoints.length - 1; i++) {
@@ -1443,6 +1538,27 @@
   engine.runRenderLoop(() => {
     const deltaSeconds = Math.min(engine.getDeltaTime() / 1000, 0.05);
     const step = walkSpeed * deltaSeconds;
+    if (isDriving) {
+      if(vehiclePath.length){
+        const waypoint=vehiclePath[0];
+        const dx=waypoint.x-player.position.x,dz=waypoint.z-player.position.z;
+        const distance=Math.hypot(dx,dz);
+        if(distance<0.65) vehiclePath.shift();
+        else {
+          const amount=Math.min(13.5*deltaSeconds,distance);
+          const nx=player.position.x+dx/distance*amount;
+          const nz=player.position.z+dz/distance*amount;
+          if(vehicleCanOccupy(nx,nz)){
+            player.position.x=nx;player.position.z=nz;
+            testCar.setRotation(Math.atan2(dx,dz));
+          } else {
+            vehiclePath=[];
+            showTemporaryStatus("Kereta berhenti: laluan sempit atau ada halangan.",3500);
+          }
+        }
+      }
+      testCar.setPosition(player.position.x,player.position.z);
+    } else {
     let movementStep = step;
     let x = 0;
     let z = 0;
@@ -1496,6 +1612,7 @@
       avatarLimbs.arms.forEach(pivot => pivot.rotation.x *= 0.72);
       player.position.y += (avatarBaseY - player.position.y) * Math.min(1, deltaSeconds * 12);
     }
+    }
     const movementZone = zones[currentZoneKey];
     if (movementZone.group === "utama") {
       currentZoneName = zones[nearestZoneKeyAt(player.position.x, player.position.z)].name;
@@ -1515,7 +1632,10 @@
     refreshMapLabels();
     camera.target.copyFrom(player.position);
     camera.target.addInPlace(cameraPanOffset);
-    camera.target.y += 0.5;
+    camera.target.y += isDriving ? 1.0 : 0.5;
+    const nearCar=!isDriving&&Math.hypot(player.position.x-testCar.root.position.x,player.position.z-testCar.root.position.z)<5.2;
+    vehicleButton.style.display=(isDriving||nearCar)?"block":"none";
+    vehicleButton.textContent=isDriving?"KELUAR KERETA":"MASUK KERETA";
     nearbyNpc = currentInterior ? null : npcs.find(npc =>
       Math.hypot(player.position.x - npc.x, player.position.z - npc.z) < 3.2
     ) || null;
