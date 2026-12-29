@@ -1,5 +1,5 @@
 "use strict";
-const SHELL_CACHE = "dtm-shell-v9";
+const SHELL_CACHE = "dtm-shell-v10";
 const ENGINE_CACHE = "dtm-engine-v1";
 const ENGINE_HOSTS = new Set(["cdn.babylonjs.com", "cdn.jsdelivr.net"]);
 

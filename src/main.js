@@ -1230,6 +1230,9 @@
     for(const [ox,oz] of samples){
       const px=x+ox,pz=z+oz;
       if(!isWalkableArea(px,pz,zones[currentZoneKey].group)) return false;
+      // Denai hutan sudah mempunyai koridor bebas halangan untuk kenderaan.
+      // Jangan semak semula collider pokok dalam koridor yang memang dikhaskan.
+      if(isForestPortalCorridor(px,pz)) continue;
       const gx=Math.floor(px/COLLISION_CELL_SIZE),gz=Math.floor(pz/COLLISION_CELL_SIZE);
       for(let ix=-1;ix<=1;ix++) for(let iz=-1;iz<=1;iz++){
         const nearby=collisionGrid.get((gx+ix)+","+(gz+iz))||[];
@@ -1510,6 +1513,9 @@
       points.push(new BABYLON.Vector3(worldX(x), 0.9, worldZ(z)));
     }
     points.reverse();
+    // Sertakan sel mula A* supaya laluan avatar tidak memotong bucu collider
+    // apabila kedudukan sebenar avatar tidak tepat di tengah sel grid.
+    points.unshift(new BABYLON.Vector3(worldX(startCell.x), 0.9, worldZ(startCell.z)));
     // Tamatkan laluan pada petak bebas; jangan paksa avatar masuk ke titik sasaran yang terhalang.
     // Ringkaskan laluan dengan melangkau titik yang masih boleh dicapai terus.
     const clearLine = (a, b) => {
@@ -1527,7 +1533,10 @@
     let anchor = start;
     let index = 0;
     while (index < points.length) {
-      if (!clearLine(anchor, points[index])) return [];
+      if (!clearLine(anchor, points[index])) {
+        // Laluan A* asal lebih selamat daripada membatalkan navigasi sepenuhnya.
+        return points;
+      }
       let farthest = index;
       for (let j = index + 1; j < points.length; j++) {
         if (!clearLine(anchor, points[j])) break;
