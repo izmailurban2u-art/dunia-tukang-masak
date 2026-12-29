@@ -1,0 +1,13 @@
+{
+  "id": "./",
+  "name": "Dunia Tukang Masak",
+  "short_name": "Dunia Tukang Masak",
+  "description": "Permainan dunia 3D Dunia Tukang Masak",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#171717",
+  "theme_color": "#171717"
+}
