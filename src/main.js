@@ -978,7 +978,7 @@
   viewButton.setAttribute("aria-label", "Papar grid koordinat");
   viewButton.title = "Papar grid koordinat";
   Object.assign(viewButton.style, {
-    position: "fixed", top: "14px", right: "14px", zIndex: "40",
+    position: "fixed", top: "68px", right: "14px", zIndex: "40",
     border: "2px solid #fff", borderRadius: "50%", width: "48px", height: "48px",
     background: "#172554", color: "#fff", fontSize: "22px", fontWeight: "900"
   });
@@ -1005,8 +1005,8 @@
   vehicleButton.type = "button";
   vehicleButton.textContent = "MASUK KERETA";
   Object.assign(vehicleButton.style, {
-    position:"fixed",left:"50%",bottom:"calc(env(safe-area-inset-bottom) + 22px)",
-    transform:"translateX(-50%)",zIndex:"35",display:"none",padding:"13px 22px",
+    position:"fixed",left:"14px",bottom:"calc(env(safe-area-inset-bottom) + 22px)",
+    transform:"none",zIndex:"35",display:"none",padding:"13px 18px",
     border:"2px solid #dbeafe",borderRadius:"999px",background:"linear-gradient(135deg,#12345a,#071426)",
     color:"#fff",fontWeight:"900",fontSize:"14px",letterSpacing:".04em",
     boxShadow:"0 5px 22px #000b",touchAction:"manipulation"
