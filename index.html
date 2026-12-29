@@ -119,9 +119,11 @@
         }
         loadLocalModule("src/road-network.js", function () {
           loadLocalModule("src/forest.js", function () {
-            loadLocalModule("src/main.js", function () {
+            loadLocalModule("src/vehicle.js", function () {
+              loadLocalModule("src/main.js", function () {
               status.textContent = "Dunia sedia.";
-            }, "modul dunia");
+              }, "modul dunia");
+            }, "modul kereta");
           }, "modul hutan");
         }, "modul jalan");
       }
