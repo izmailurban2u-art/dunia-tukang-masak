@@ -62,8 +62,8 @@
       const dx = b.x - a.x, dz = b.z - a.z;
       const len = Math.max(0.001, Math.hypot(dx, dz));
       const nx = -dz / len, nz = dx / len;
-      left.push(new BABYLON.Vector3(p.x + nx * 1.55, 0.075, p.z + nz * 1.55));
-      right.push(new BABYLON.Vector3(p.x - nx * 1.55, 0.075, p.z - nz * 1.55));
+      left.push(new BABYLON.Vector3(p.x + nx * 2.3, 0.075, p.z + nz * 2.3));
+      right.push(new BABYLON.Vector3(p.x - nx * 2.3, 0.075, p.z - nz * 2.3));
     }
     const trail = BABYLON.MeshBuilder.CreateRibbon("forest-winding-dirt-trail", {
       pathArray: [left, right],
