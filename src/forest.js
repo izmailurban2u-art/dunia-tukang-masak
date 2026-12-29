@@ -414,11 +414,12 @@
 
     // Batu-batu besar membingkai portal dari sisi kiri, kanan dan belakang.
     // Tiada collider diletakkan pada batu supaya ruang interaksi portal kekal bebas.
-    // Ketiga-tiga longgokan diletakkan tepat di dalam lot W34-71.
-    // Pusat lot: x=-265, z=255; semua batu kekal dalam sempadan 20m x 20m.
-    riverBoulderPile("portal-river-boulders-west", -60, 415, 5, 2.15, 1.28, 1);
-    riverBoulderPile("portal-river-boulders-east", -55, 415, 5, 2.05, 1.18, 2);
-    riverBoulderPile("portal-river-boulders-back", -50, 415, 4, 1.85, 1.12, 3);
+    // at() menambah koordinat relatif kepada pusat Hutan (-225, 0).
+    // Lot W34-71 berpusat pada dunia (-265, 255), maka koordinat relatifnya (-40, 255).
+    // Ketiga-tiga longgokan disusun rapat dalam sempadan lot 20m x 20m.
+    riverBoulderPile("portal-river-boulders-west", -44.5, 255, 5, 2.15, 1.28, 1);
+    riverBoulderPile("portal-river-boulders-east", -39.5, 255, 5, 2.05, 1.18, 2);
+    riverBoulderPile("portal-river-boulders-back", -34.5, 255, 4, 1.85, 1.12, 3);
 
     fallenLog("forest-fallen-log-1", 35, -30, 3.4, 0.25);
     fallenLog("forest-fallen-log-2", -42, 56, 2.6, -0.45);
